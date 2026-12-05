@@ -39,6 +39,47 @@
     iniciarSelects(corpo.lastElementChild);
   });
 
+  // ---- Excluir linha de formset (ícone de lixeira). Linhas novas somem; as salvas ficam marcadas.
+  document.addEventListener("click", function (ev) {
+    const item = ev.target.closest(".formset .js-item");
+    if (!item) return;
+    if (ev.target.closest(".js-excluir")) {
+      if (item.dataset.novo) { item.remove(); return; }
+      item.querySelector("[name$=DELETE]").checked = true;
+      item.classList.add("excluido");
+    }
+    if (ev.target.closest(".js-desfazer")) {
+      item.querySelector("[name$=DELETE]").checked = false;
+      item.classList.remove("excluido");
+    }
+  });
+
+  // ---- Filtros que se aplicam sozinhos
+  document.addEventListener("DOMContentLoaded", function () {
+    document.querySelectorAll("form.filtros").forEach(function (f) {
+      let t;
+      f.addEventListener("change", function () { f.requestSubmit(); });
+      // Não manda filtros vazios na URL.
+      f.addEventListener("submit", function () {
+        f.querySelectorAll("input, select").forEach(function (c) { if (!c.value) c.disabled = true; });
+      });
+      f.addEventListener("input", function (ev) {
+        if (ev.target.type !== "search") return;
+        clearTimeout(t);
+        t = setTimeout(function () { f.requestSubmit(); }, 450);
+      });
+      const busca = f.querySelector("input[type=search]");
+      if (busca && busca.value) { busca.focus(); busca.setSelectionRange(busca.value.length, busca.value.length); }
+    });
+  });
+
+  // ---- Linhas de tabela clicáveis
+  document.addEventListener("click", function (ev) {
+    const linha = ev.target.closest("tr[data-href]");
+    if (!linha || ev.target.closest("a, button, input, select, label")) return;
+    window.location = linha.dataset.href;
+  });
+
   // ---- Fechar mensagens automaticamente
   document.addEventListener("DOMContentLoaded", function () {
     document.querySelectorAll(".toasts .alert-success").forEach(function (el) {

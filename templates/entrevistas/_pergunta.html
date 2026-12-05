@@ -1,0 +1,38 @@
+{# Cartão de uma pergunta. Variáveis: f (form), novo (bool) #}
+<div class="pergunta js-item {% if f.DELETE.value %}excluido{% endif %}" {% if novo %}data-novo="1"{% endif %}>
+  {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+  <span class="d-none">{{ f.DELETE }}</span>
+  <div class="pergunta-topo">
+    <span class="alca" title="Arraste para mudar a ordem"><i class="bi bi-grip-vertical"></i></span>
+    <label class="pergunta-num" title="Digite a nova posição">{{ f.ordem }}</label>
+    <div class="pergunta-tipo">{{ f.tipo }}</div>
+    <div class="pergunta-config">
+      <label class="peso-campo" title="Peso">Peso {{ f.peso }}</label>
+      <div class="form-check form-switch mb-0">{{ f.obrigatoria }}<label class="form-check-label small" for="{{ f.obrigatoria.id_for_label }}">Obrigatória</label></div>
+      <button type="button" class="btn-icone btn-texto-perigo js-excluir" title="Excluir pergunta"><i class="bi bi-trash3"></i></button>
+    </div>
+  </div>
+  <div class="pergunta-corpo">
+    {{ f.texto }}
+    {% for e in f.texto.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+    <div class="pergunta-orientacao"><i class="bi bi-info-circle"></i>{{ f.orientacao }}</div>
+
+    <div class="pergunta-extra" data-para="escala">
+      <span>Nota de</span>{{ f.escala_min }}<span>até</span>{{ f.escala_max }}
+      {% for e in f.escala_max.errors %}<span class="erro-campo">{{ e }}</span>{% endfor %}
+    </div>
+    <div class="pergunta-extra flex-column align-items-stretch" data-para="multipla">
+      <div class="opcoes-lista js-opcoes-lista"></div>
+      <button type="button" class="btn btn-sm btn-light align-self-start js-add-opcao"><i class="bi bi-plus-lg"></i> Opção</button>
+      {{ f.opcoes }}
+      {% for e in f.opcoes.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="pergunta-extra dica" data-para="sim_nao"><i class="bi bi-lightbulb"></i> “Sim” vale 1 ponto × peso; “Não” vale 0.</div>
+    <div class="pergunta-extra dica" data-para="texto"><i class="bi bi-lightbulb"></i> Resposta livre: não entra na pontuação.</div>
+    {% for e in f.non_field_errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+  </div>
+  <div class="pergunta-rodape">
+    <span>Vale até <strong class="js-max">0,00</strong> ponto(s)</span>
+  </div>
+  <div class="pergunta-excluida"><i class="bi bi-trash3"></i> Esta pergunta será excluída ao salvar. <button type="button" class="btn btn-sm btn-light js-desfazer">Desfazer</button></div>
+</div>

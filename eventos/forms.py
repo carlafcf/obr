@@ -97,10 +97,13 @@ class ModalidadeEventoForm(FormBase):
         m = super().save(commit=False)
         filtro_nivel = Q(nivel=m.nivel) | Q(nivel__isnull=True)
         if not m.formulario_id:
-            m.formulario = (
-                FormularioEntrevista.objects.filter(filtro_nivel, ativo=True, modalidade=m.modalidade)
-                .order_by("-ano", "nivel")
-                .first()
+            m.formulario = next(
+                (
+                    f
+                    for f in FormularioEntrevista.objects.filter(ativo=True, modalidade=m.modalidade).order_by("-ano")
+                    if f.vale_para(m.nivel)
+                ),
+                None,
             )
         if not m.regra_id:
             m.regra = (

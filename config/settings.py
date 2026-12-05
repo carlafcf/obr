@@ -118,3 +118,8 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "core:inicio"
 LOGOUT_REDIRECT_URL = "login"
+
+# Sem collectstatic no desenvolvimento o WhiteNoise avisa que STATIC_ROOT não existe; o aviso é irrelevante.
+import warnings  # noqa: E402
+
+warnings.filterwarnings("ignore", message="No directory at", module="whitenoise.base")

@@ -7,7 +7,7 @@ import datetime
 from django.core.management.base import BaseCommand
 from django.db import transaction
 
-from core.choices import Modalidade
+from core.choices import NIVEIS_POR_MODALIDADE, Modalidade
 from core.models import Usuario
 from cronograma.gerador import gerar_cronograma
 from entrevistas.models import FormularioEntrevista, Pergunta
@@ -74,7 +74,8 @@ class Command(BaseCommand):
         # Formulários de entrevista de exemplo.
         for modalidade in Modalidade:
             form, criado = FormularioEntrevista.objects.get_or_create(
-                nome=f"Entrevista {modalidade.label}", modalidade=modalidade, ano=ano
+                nome=f"Entrevista {modalidade.label}", modalidade=modalidade, ano=ano,
+                defaults={"niveis": NIVEIS_POR_MODALIDADE[modalidade]},
             )
             if criado:
                 perguntas = [

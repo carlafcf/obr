@@ -1,21 +1,20 @@
+from decimal import Decimal
+
 from django.core.exceptions import ValidationError
 from django.db import models
 
-from core.choices import NIVEL_CHOICES, Modalidade
+from core.choices import NIVEIS_POR_MODALIDADE, Modalidade
 
 
 class FormularioEntrevista(models.Model):
     """Modelo de formulário de entrevista, cadastrado pelo administrador do sistema.
 
-    Pode valer para um nível específico ou para todos os níveis da modalidade
-    (nível em branco).
+    Vale para um ou mais níveis da modalidade (lista em `niveis`, ex.: [1, 2]).
     """
 
     nome = models.CharField(max_length=150)
     modalidade = models.CharField(max_length=20, choices=Modalidade.choices)
-    nivel = models.PositiveSmallIntegerField(
-        "nível", choices=NIVEL_CHOICES, null=True, blank=True, help_text="Deixe em branco para valer para todos os níveis."
-    )
+    niveis = models.JSONField("níveis", default=list, help_text="Níveis em que o formulário é usado.")
     ano = models.PositiveSmallIntegerField()
     descricao = models.TextField("descrição", blank=True)
     ativo = models.BooleanField(default=True)
@@ -23,11 +22,33 @@ class FormularioEntrevista(models.Model):
     class Meta:
         verbose_name = "formulário de entrevista"
         verbose_name_plural = "formulários de entrevista"
-        ordering = ["-ano", "modalidade", "nivel"]
+        ordering = ["-ano", "modalidade", "nome"]
 
     def __str__(self):
-        nivel = f"N{self.nivel}" if self.nivel is not None else "todos os níveis"
-        return f"{self.nome} ({self.get_modalidade_display()} · {nivel} · {self.ano})"
+        return f"{self.nome} ({self.get_modalidade_display()} · {self.niveis_display} · {self.ano})"
+
+    @property
+    def niveis_display(self):
+        niveis = sorted(self.niveis or [])
+        if niveis == NIVEIS_POR_MODALIDADE.get(self.modalidade):
+            return "todos os níveis"
+        return ", ".join(f"N{n}" for n in niveis) or "nenhum nível"
+
+    def vale_para(self, nivel):
+        return nivel in (self.niveis or [])
+
+    def duplicar(self, nome):
+        """Cria uma cópia do formulário (com as perguntas) e a retorna."""
+        perguntas = list(self.perguntas.all())
+        copia = FormularioEntrevista.objects.create(
+            nome=nome, modalidade=self.modalidade, niveis=list(self.niveis), ano=self.ano,
+            descricao=self.descricao, ativo=self.ativo,
+        )
+        for p in perguntas:
+            p.pk = None
+            p.formulario = copia
+        Pergunta.objects.bulk_create(perguntas)
+        return copia
 
     @property
     def pontuacao_maxima(self):
@@ -53,7 +74,7 @@ class Pergunta(models.Model):
         blank=True,
         help_text="Para múltipla escolha: uma opção por linha no formato 'texto|pontos'.",
     )
-    peso = models.DecimalField(max_digits=5, decimal_places=2, default=1)
+    peso = models.DecimalField(max_digits=5, decimal_places=2, default=Decimal("1.00"))
     obrigatoria = models.BooleanField("obrigatória", default=True)
 
     class Meta:

@@ -1,22 +1,69 @@
 {% extends "base.html" %}
+{% load static %}
+{% block titulo %}{% if object %}{{ object.nome }}{% else %}Novo formulário{% endif %} · OBR Prática{% endblock %}
 {% block cabecalho %}
 <div class="page-header">
   <div>
     <nav class="crumbs"><a href="{% url 'entrevistas:lista' %}">Formulários de entrevista</a></nav>
     <h1>{% if object %}{{ object.nome }}{% else %}Novo formulário de entrevista{% endif %}</h1>
   </div>
+  <div class="acoes">
+    {% if object %}<button type="button" class="btn btn-light js-duplicar" data-url="{% url 'entrevistas:duplicar' object.pk %}" data-nome="{{ object.nome }}"><i class="bi bi-copy"></i> Duplicar</button>{% endif %}
+    <button type="submit" form="form-formulario" class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+  </div>
 </div>
 {% endblock %}
 {% block conteudo %}
-<form method="post">{% csrf_token %}
-  <div class="card mb-4"><div class="secao-form">
-    <h2>Dados do formulário</h2><p class="secao-desc">Nível em branco: vale para todos os níveis da modalidade.</p>
-    {% include "core/_campos.html" with colunas=4 %}
-  </div></div>
-  {% include "core/_formset.html" with fs=formsets.perguntas titulo="Perguntas" descricao="Pontuação de cada pergunta = resposta × peso. Múltipla escolha: uma opção por linha no formato texto|pontos." %}
-  <div class="d-flex justify-content-end gap-2">
-    <a href="{% url 'entrevistas:lista' %}" class="btn btn-light">Cancelar</a>
-    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+{% with fs=formsets.perguntas %}
+<form method="post" id="form-formulario" class="js-sujo">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+  <div class="card mb-4">
+    <div class="secao-form">
+      <div class="row g-3">
+        {% include "core/_campo.html" with campo=form.nome col=6 %}
+        {% include "core/_campo.html" with campo=form.modalidade col=3 %}
+        {% include "core/_campo.html" with campo=form.ano col=3 %}
+        <div class="col-md-6">
+          <label class="form-label">Níveis <span class="obrigatorio">*</span></label>
+          <div class="chips-escolha js-niveis">
+            {% for c in form.niveis %}<span data-nivel="{{ c.data.value }}">{{ c.tag }}<label for="{{ c.id_for_label }}">{{ c.choice_label }}</label></span>{% endfor %}
+          </div>
+          <div class="form-text">Artística: níveis 1 e 2. Resgate: níveis 0, 1 e 2.</div>
+          {% for e in form.niveis.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6 d-flex align-items-end pb-2">{% include "core/_campo.html" with campo=form.ativo %}</div>
+        {% include "core/_campo.html" with campo=form.descricao col=12 %}
+      </div>
+    </div>
+  </div>
+
+  <div class="secao-titulo">
+    <div>
+      <h2>Perguntas</h2>
+      <p class="text-muted small mb-0"><span class="js-total-perguntas">0</span> pergunta(s) · até <strong class="js-total-pontos">0,00</strong> pontos.
+        Arraste <i class="bi bi-grip-vertical"></i> ou digite o número para mudar a ordem.</p>
+    </div>
+  </div>
+  {{ fs.management_form }}
+  {% if fs.non_form_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ fs.non_form_errors|join:" " }}</div></div>{% endif %}
+  <div class="lista-perguntas" id="perguntas" data-prefix="{{ fs.prefix }}">
+    {% for f in fs %}{% include "entrevistas/_pergunta.html" %}{% endfor %}
+  </div>
+  <button type="button" class="adicionar-grande js-add-pergunta"><i class="bi bi-plus-lg"></i> Adicionar pergunta</button>
+  <template id="modelo-pergunta">{% include "entrevistas/_pergunta.html" with f=fs.empty_form novo=True %}</template>
+
+  <div class="barra-salvar">
+    <span><i class="bi bi-pencil-square"></i> Você tem alterações não salvas</span>
+    <div class="d-flex gap-2">
+      <a href="" class="btn btn-light btn-sm">Descartar</a>
+      <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> Salvar</button>
+    </div>
   </div>
 </form>
+{% endwith %}
+{% include "entrevistas/_modal_duplicar.html" %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/sortable/Sortable.min.js' %}"></script>
+<script src="{% static 'js/perguntas.js' %}"></script>
 {% endblock %}

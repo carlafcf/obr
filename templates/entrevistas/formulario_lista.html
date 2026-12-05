@@ -1,4 +1,5 @@
 {% extends "base.html" %}
+{% block titulo %}Formulários de entrevista · OBR Prática{% endblock %}
 {% block cabecalho %}
 <div class="page-header">
   <div><h1>Formulários de entrevista</h1><p class="sub">Perguntas usadas pelos avaliadores, por modalidade e nível.</p></div>
@@ -6,24 +7,47 @@
 </div>
 {% endblock %}
 {% block conteudo %}
+<form method="get" class="filtros" id="filtros">
+  <div class="busca"><i class="bi bi-search"></i><input type="search" name="q" value="{{ filtros.q }}" placeholder="Buscar pelo nome…" class="form-control" autocomplete="off"></div>
+  <select name="ano" class="form-select"><option value="">Todos os anos</option>{% for a in anos %}<option value="{{ a }}" {% if filtros.ano == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
+  <select name="modalidade" class="form-select"><option value="">Todas as modalidades</option>{% for v, r in modalidades %}<option value="{{ v }}" {% if filtros.modalidade == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+  <select name="nivel" class="form-select"><option value="">Todos os níveis</option>{% for v, r in niveis %}<option value="{{ v }}" {% if filtros.nivel == v|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
+  <select name="situacao" class="form-select"><option value="">Ativos e inativos</option><option value="ativo" {% if filtros.situacao == 'ativo' %}selected{% endif %}>Somente ativos</option><option value="inativo" {% if filtros.situacao == 'inativo' %}selected{% endif %}>Somente inativos</option></select>
+  {% if filtrando %}<a href="?" class="btn btn-link px-2"><i class="bi bi-x-lg"></i> Limpar</a>{% endif %}
+</form>
+
 <div class="card">
   {% if object_list %}
   <div class="table-responsive"><table class="table tabela">
-    <thead><tr><th>Nome</th><th>Modalidade</th><th>Nível</th><th>Ano</th><th>Perguntas</th><th>Pontuação máx.</th><th>Situação</th><th></th></tr></thead>
+    <thead><tr><th>Nome</th><th>Ano</th><th>Modalidade</th><th>Níveis</th><th class="text-end">Perguntas</th><th class="text-end">Pontos máx.</th><th>Situação</th><th></th></tr></thead>
     <tbody>
     {% for f in object_list %}
-      <tr><td><a class="principal" href="{% url 'entrevistas:editar' f.pk %}">{{ f.nome }}</a></td>
-        <td>{{ f.get_modalidade_display }}</td><td>{{ f.get_nivel_display|default:"Todos" }}</td><td>{{ f.ano }}</td>
-        <td>{{ f.perguntas.all|length }}</td><td>{{ f.pontuacao_maxima|floatformat:"-2" }}</td>
-        <td>{% if f.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativo</span>{% else %}<span class="chip">Inativo</span>{% endif %}</td>
-        <td class="text-end"><a href="{% url 'entrevistas:excluir' f.pk %}" class="btn-icone btn-texto-perigo d-inline-grid" title="Excluir"><i class="bi bi-trash3"></i></a></td></tr>
+      <tr class="linha-clicavel" data-href="{% url 'entrevistas:editar' f.pk %}">
+        <td><a class="principal" href="{% url 'entrevistas:editar' f.pk %}">{{ f.nome }}</a>{% if f.descricao %}<div class="small text-muted text-truncate" style="max-width:360px">{{ f.descricao }}</div>{% endif %}</td>
+        <td class="fw-semibold">{{ f.ano }}</td>
+        <td><span class="chip {% if f.modalidade == 'artistica' %}chip-rosa{% else %}chip-primario{% endif %}">{{ f.get_modalidade_display }}</span></td>
+        <td>{% for n in f.niveis %}<span class="chip me-1">N{{ n }}</span>{% endfor %}</td>
+        <td class="text-end">{{ f.perguntas.all|length }}</td>
+        <td class="text-end">{{ f.pontuacao_maxima|floatformat:2 }}</td>
+        <td>{% if f.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativo</span>{% else %}<span class="chip"><span class="ponto"></span> Inativo</span>{% endif %}</td>
+        <td class="text-end text-nowrap acoes-linha">
+          <button type="button" class="btn-icone d-inline-grid js-duplicar" title="Duplicar" data-url="{% url 'entrevistas:duplicar' f.pk %}" data-nome="{{ f.nome }}"><i class="bi bi-copy"></i></button>
+          <a href="{% url 'entrevistas:editar' f.pk %}" class="btn-icone d-inline-grid" title="Editar"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'entrevistas:excluir' f.pk %}" class="btn-icone btn-texto-perigo d-inline-grid" title="Excluir"><i class="bi bi-trash3"></i></a>
+        </td>
+      </tr>
     {% endfor %}
     </tbody>
   </table></div>
+  <div class="card-footer small text-muted">{{ object_list|length }} de {{ total }} formulário{{ total|pluralize }}</div>
+  {% elif filtrando %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-funnel"></i></div><h3>Nada encontrado</h3>
+    <p class="small">Nenhum formulário corresponde aos filtros.</p><a href="?" class="btn btn-light btn-sm">Limpar filtros</a></div>
   {% else %}
   <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-ui-checks"></i></div><h3>Nenhum formulário</h3>
     <p class="small">Cadastre as perguntas que os avaliadores vão responder.</p>
     <a href="{% url 'entrevistas:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Novo formulário</a></div>
   {% endif %}
 </div>
+{% include "entrevistas/_modal_duplicar.html" %}
 {% endblock %}

@@ -175,7 +175,7 @@ class ModalidadeEvento(models.Model):
             erros["pausa_fim"] = "O fim da pausa deve ser depois do início."
         if self.formulario_id and (
             self.formulario.modalidade != self.modalidade
-            or (self.formulario.nivel is not None and self.formulario.nivel != self.nivel)
+            or not self.formulario.vale_para(self.nivel)
         ):
             erros["formulario"] = "O formulário escolhido não é desta modalidade/nível."
         if self.regra_id and (

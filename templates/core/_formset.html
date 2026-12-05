@@ -10,16 +10,16 @@
   <table class="table tabela align-middle">
     <thead><tr>
       {% for campo in fs.empty_form.visible_fields %}{% if campo.name != 'DELETE' %}<th>{{ campo.label }}</th>{% endif %}{% endfor %}
-      <th class="text-center" style="width:70px">Excluir</th>
+      <th style="width:56px"></th>
     </tr></thead>
     <tbody class="js-linhas">
     {% for f in fs %}
-      <tr>
+      <tr class="js-item {% if f.DELETE.value %}excluido{% endif %}" {% if not f.instance.pk %}data-novo="1"{% endif %}>
         {% for campo in f.visible_fields %}{% if campo.name != 'DELETE' %}
           <td>{% if forloop.first %}{% for h in f.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ campo }}
             {% for erro in campo.errors %}<div class="erro-campo">{{ erro }}</div>{% endfor %}</td>
         {% endif %}{% endfor %}
-        <td class="text-center">{% if f.DELETE %}{{ f.DELETE }}{% endif %}</td>
+        <td class="text-center">{% include "core/_botao_excluir.html" with campo=f.DELETE %}</td>
       </tr>
       {% if f.non_field_errors %}<tr><td colspan="99" class="erro-campo">{{ f.non_field_errors|join:" " }}</td></tr>{% endif %}
     {% endfor %}
@@ -27,11 +27,11 @@
   </table>
   </div>
   <template class="js-modelo">
-    <tr>
+    <tr class="js-item" data-novo="1">
       {% for campo in fs.empty_form.visible_fields %}{% if campo.name != 'DELETE' %}
         <td>{% if forloop.first %}{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ campo }}</td>
       {% endif %}{% endfor %}
-      <td class="text-center">{{ fs.empty_form.DELETE }}</td>
+      <td class="text-center">{% include "core/_botao_excluir.html" with campo=fs.empty_form.DELETE %}</td>
     </tr>
   </template>
 </div>

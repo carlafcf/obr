@@ -10,6 +10,6 @@ class PerguntaInline(admin.TabularInline):
 
 @admin.register(FormularioEntrevista)
 class FormularioEntrevistaAdmin(admin.ModelAdmin):
-    list_display = ("nome", "modalidade", "nivel", "ano", "ativo")
-    list_filter = ("modalidade", "nivel", "ano", "ativo")
+    list_display = ("nome", "modalidade", "niveis", "ano", "ativo")
+    list_filter = ("modalidade", "ano", "ativo")
     inlines = [PerguntaInline]

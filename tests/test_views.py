@@ -133,7 +133,7 @@ class ViewsTest(TestCase):
     def test_admin_cria_formulario_e_regra(self):
         self.client.force_login(self.admin)
         r = self.client.post(reverse("entrevistas:criar"), {
-            "nome": "Entrevista", "modalidade": "resgate", "ano": "2026", "ativo": "on",
+            "nome": "Entrevista", "modalidade": "resgate", "niveis": ["0", "2"], "ano": "2026", "ativo": "on",
             "perguntas-TOTAL_FORMS": "1", "perguntas-INITIAL_FORMS": "0",
             "perguntas-0-ordem": "1", "perguntas-0-texto": "Explique o robô", "perguntas-0-tipo": "escala",
             "perguntas-0-escala_min": "0", "perguntas-0-escala_max": "10", "perguntas-0-peso": "2",
@@ -149,3 +149,57 @@ class ViewsTest(TestCase):
         })
         self.assertEqual(r.status_code, 200)
         self.assertContains(r, "Informe N.")
+
+
+class FormularioEntrevistaViewsTest(TestCase):
+    def setUp(self):
+        from entrevistas.models import FormularioEntrevista, Pergunta
+
+        self.admin = Usuario.objects.create_user("adm", password="x", papel="admin", first_name="Ad")
+        self.client.force_login(self.admin)
+        self.f26 = FormularioEntrevista.objects.create(nome="Resgate 26", modalidade="resgate", niveis=[0, 1, 2], ano=2026)
+        self.f27 = FormularioEntrevista.objects.create(nome="Artística 27", modalidade="artistica", niveis=[2], ano=2027)
+        for i, t in enumerate(["A", "B", "C"], start=1):
+            Pergunta.objects.create(formulario=self.f26, ordem=i, texto=t)
+
+    def test_lista_ordenada_por_ano_e_filtros(self):
+        r = self.client.get(reverse("entrevistas:lista"))
+        self.assertEqual([f.nome for f in r.context["object_list"]], ["Artística 27", "Resgate 26"])
+        nomes = lambda q: [f.nome for f in self.client.get(reverse("entrevistas:lista") + q).context["object_list"]]
+        self.assertEqual(nomes("?ano=2026"), ["Resgate 26"])
+        self.assertEqual(nomes("?modalidade=artistica"), ["Artística 27"])
+        self.assertEqual(nomes("?nivel=0"), ["Resgate 26"])
+        self.assertEqual(nomes("?nivel=2"), ["Artística 27", "Resgate 26"])
+        self.assertEqual(nomes("?q=artís"), ["Artística 27"])
+
+    def test_duplicar(self):
+        r = self.client.post(reverse("entrevistas:duplicar", args=[self.f26.pk]), {"nome": "Resgate 27"})
+        copia = self.f26.__class__.objects.get(nome="Resgate 27")
+        self.assertRedirects(r, reverse("entrevistas:editar", args=[copia.pk]))
+        self.assertEqual(list(copia.perguntas.values_list("texto", flat=True)), ["A", "B", "C"])
+        self.assertEqual(copia.niveis, [0, 1, 2])
+        self.assertEqual(self.f26.perguntas.count(), 3)
+
+    def test_niveis_invalidos_para_artistica(self):
+        r = self.client.post(reverse("entrevistas:criar"), {
+            "nome": "X", "modalidade": "artistica", "niveis": ["0", "1"], "ano": "2026",
+            "perguntas-TOTAL_FORMS": "0", "perguntas-INITIAL_FORMS": "0",
+        })
+        self.assertEqual(r.status_code, 200)
+        self.assertContains(r, "só tem os níveis 1, 2")
+
+    def test_reordenar_e_excluir_perguntas(self):
+        ps = list(self.f26.perguntas.order_by("ordem"))
+        dados = {
+            "nome": "Resgate 26", "modalidade": "resgate", "niveis": ["0", "1", "2"], "ano": "2026", "ativo": "on",
+            "perguntas-TOTAL_FORMS": "3", "perguntas-INITIAL_FORMS": "3",
+        }
+        # Nova ordem: C, A; B excluída
+        for i, (p, ordem) in enumerate(zip(ps, [2, 9, 1])):
+            dados.update({f"perguntas-{i}-id": p.pk, f"perguntas-{i}-formulario": self.f26.pk,
+                          f"perguntas-{i}-ordem": ordem, f"perguntas-{i}-texto": p.texto, f"perguntas-{i}-tipo": "escala",
+                          f"perguntas-{i}-escala_min": 0, f"perguntas-{i}-escala_max": 10, f"perguntas-{i}-peso": "1.00"})
+        dados["perguntas-1-DELETE"] = "on"
+        r = self.client.post(reverse("entrevistas:editar", args=[self.f26.pk]), dados)
+        self.assertEqual(r.status_code, 302)
+        self.assertEqual(list(self.f26.perguntas.order_by("ordem").values_list("texto", "ordem")), [("C", 1), ("A", 2)])
