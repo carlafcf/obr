@@ -3,48 +3,71 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block titulo %}OBR – Modalidade Prática{% endblock %}</title>
+  <title>{% block titulo %}OBR Prática{% endblock %}</title>
   <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
   <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
-  <link href="{% static 'css/obr.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/tom-select/tom-select.bootstrap5.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/tema.css' %}" rel="stylesheet">
 </head>
-<body>
-<nav class="navbar navbar-expand-lg navbar-dark bg-obr">
-  <div class="container-fluid">
-    <a class="navbar-brand fw-semibold" href="{% url 'core:inicio' %}"><i class="bi bi-robot"></i> OBR Prática</a>
-    {% if user.is_authenticated %}
-    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"><span class="navbar-toggler-icon"></span></button>
-    <div class="collapse navbar-collapse" id="menu">
-      <ul class="navbar-nav me-auto">
-        <li class="nav-item"><a class="nav-link" href="{% url 'core:inicio' %}">Início</a></li>
-        {% if user.eh_organizador %}<li class="nav-item"><a class="nav-link" href="{% url 'eventos:lista' %}">Eventos</a></li>{% endif %}
-        {% if user.eh_admin %}
-        <li class="nav-item dropdown">
-          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Administração</a>
-          <ul class="dropdown-menu">
-            <li><a class="dropdown-item" href="{% url 'core:administracao' %}">Painel</a></li>
-            <li><a class="dropdown-item" href="{% url 'core:usuarios' %}">Usuários</a></li>
-            <li><a class="dropdown-item" href="{% url 'entrevistas:lista' %}">Formulários de entrevista</a></li>
-            <li><a class="dropdown-item" href="{% url 'pontuacao:lista' %}">Regras de nota final</a></li>
-          </ul>
-        </li>
-        {% endif %}
-      </ul>
-      <span class="navbar-text me-3"><i class="bi bi-person-circle"></i> {{ user }} <small class="opacity-75">({{ user.get_papel_display }})</small></span>
-      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Sair</button></form>
-    </div>
+<body class="app">
+{% block corpo %}
+{% with p=request.path %}
+<aside class="sidebar">
+  <a class="brand" href="{% url 'core:inicio' %}">
+    <span class="brand-logo"><i class="bi bi-robot"></i></span>
+    <span class="brand-nome">OBR Prática<small>Modalidade Prática</small></span>
+  </a>
+  <nav>
+    <a class="nav-item-link {% if p == '/' %}ativo{% endif %}" href="{% url 'core:inicio' %}"><i class="bi bi-house"></i> Início</a>
+    {% if user.eh_organizador %}
+    <a class="nav-item-link {% if p|slice:':9' == '/eventos/' %}ativo{% endif %}" href="{% url 'eventos:lista' %}"><i class="bi bi-calendar-event"></i> Eventos</a>
     {% endif %}
+    {% if user.eh_admin %}
+    <div class="nav-secao">Administração</div>
+    <a class="nav-item-link {% if p == '/administracao/' %}ativo{% endif %}" href="{% url 'core:administracao' %}"><i class="bi bi-grid"></i> Painel</a>
+    <a class="nav-item-link {% if '/administracao/usuarios/' in p %}ativo{% endif %}" href="{% url 'core:usuarios' %}"><i class="bi bi-people"></i> Usuários</a>
+    <a class="nav-item-link {% if '/administracao/formularios/' in p %}ativo{% endif %}" href="{% url 'entrevistas:lista' %}"><i class="bi bi-ui-checks"></i> Formulários</a>
+    <a class="nav-item-link {% if '/administracao/regras/' in p %}ativo{% endif %}" href="{% url 'pontuacao:lista' %}"><i class="bi bi-calculator"></i> Regras de nota</a>
+    {% endif %}
+  </nav>
+  <div class="sidebar-usuario">
+    <span class="avatar">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper|default:"" }}</span>
+    <div class="info"><strong>{{ user }}</strong><small>{{ user.get_papel_display }}</small></div>
+    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+      <button class="btn-icone" title="Sair"><i class="bi bi-box-arrow-right"></i></button>
+    </form>
   </div>
-</nav>
-<main class="container-fluid py-4 px-lg-5">
-  {% block migalhas %}{% endblock %}
+</aside>
+<div class="sidebar-fundo"></div>
+{% endwith %}
+
+<div class="app-main">
+  <header class="topbar">
+    <button class="btn-icone js-abrir-menu" aria-label="Menu"><i class="bi bi-list fs-4"></i></button>
+    <span class="brand-logo" style="width:28px;height:28px;font-size:.9rem"><i class="bi bi-robot"></i></span>
+    <strong>OBR Prática</strong>
+  </header>
+  <main class="conteudo">
+    {% block cabecalho %}{% endblock %}
+    {% block conteudo %}{% endblock %}
+  </main>
+</div>
+{% endblock %}
+
+{% if messages %}
+<div class="toasts">
   {% for m in messages %}
-    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">
+      <i class="bi {% if m.tags == 'success' %}bi-check-circle-fill{% elif m.tags == 'warning' %}bi-exclamation-triangle-fill{% elif m.tags == 'error' %}bi-x-circle-fill{% else %}bi-info-circle-fill{% endif %}"></i>
+      <div>{{ m }}</div>
+      <button type="button" class="btn-close" data-bs-dismiss="alert"></button>
+    </div>
   {% endfor %}
-  {% block conteudo %}{% endblock %}
-</main>
+</div>
+{% endif %}
 <script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
-<script src="{% static 'js/formset.js' %}"></script>
+<script src="{% static 'vendor/tom-select/tom-select.complete.min.js' %}"></script>
+<script src="{% static 'js/app.js' %}"></script>
 {% block scripts %}{% endblock %}
 </body>
 </html>

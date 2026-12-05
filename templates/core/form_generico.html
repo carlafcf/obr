@@ -1,14 +1,22 @@
 {% extends "base.html" %}
-{% block titulo %}{{ titulo }} – OBR{% endblock %}
+{% block titulo %}{{ titulo }} · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    {% if voltar_url %}<nav class="crumbs"><a href="{{ voltar_url }}"><i class="bi bi-arrow-left"></i> {{ voltar_texto|default:"Voltar" }}</a></nav>{% endif %}
+    <h1>{{ titulo }}</h1>
+    {% if subtitulo %}<p class="sub">{{ subtitulo }}</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
 {% block conteudo %}
-<div class="col-lg-9">
-  <h1 class="h3 mb-4">{{ titulo }}</h1>
-  <form method="post" enctype="multipart/form-data" class="card card-body">
+<div class="col-xl-9">
+  <form method="post" enctype="multipart/form-data" class="card">
     {% csrf_token %}
-    {% include "core/_campos.html" %}
-    <div class="mt-4">
+    <div class="card-body p-4">{% include "core/_campos.html" %}</div>
+    <div class="card-footer d-flex gap-2 justify-content-end">
+      <a href="{{ voltar_url|default:'javascript:history.back()' }}" class="btn btn-light">Cancelar</a>
       <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
-      <a href="javascript:history.back()" class="btn btn-link">Cancelar</a>
     </div>
   </form>
 </div>

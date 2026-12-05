@@ -62,7 +62,10 @@ class PlanejarTest(SimpleTestCase):
 
 class GerarNoBancoTest(TestCase):
     def test_gera_e_valida(self):
-        evento = Evento.objects.create(nome="Teste", etapa="estadual", uf="PB")
+        evento = Evento.objects.create(
+            etapa="estadual", uf="PB", cidade="Campina Grande",
+            data_inicio=datetime.date(2026, 9, 12), data_fim=datetime.date(2026, 9, 13),
+        )
         m = ModalidadeEvento.objects.create(
             evento=evento, modalidade="resgate", nivel=1, data=datetime.date(2026, 9, 12),
             hora_inicio=datetime.time(8), hora_fim=datetime.time(17),

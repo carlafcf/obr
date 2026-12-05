@@ -1,4 +1,7 @@
 from django.contrib import messages
+from django.contrib.auth.decorators import login_required
+from django.http import JsonResponse
+from django.views.decorators.cache import cache_control
 from django.urls import reverse
 from django.views.generic import CreateView, DeleteView, DetailView, ListView, UpdateView
 
@@ -8,6 +11,7 @@ from core.views_formset import CriarComFormsets, EditarComFormsets
 from .forms import ArenaFormSet, EventoForm, ModalidadeEventoForm, SalaFormSet
 from .mixins import EventoMixin
 from .models import Evento, ModalidadeEvento
+from .municipios import cidades
 
 
 class EventoLista(OrganizadorRequeridoMixin, ListView):
@@ -23,8 +27,7 @@ class EventoLista(OrganizadorRequeridoMixin, ListView):
 class EventoCriar(OrganizadorRequeridoMixin, CreateView):
     model = Evento
     form_class = EventoForm
-    template_name = "core/form_generico.html"
-    extra_context = {"titulo": "Novo evento"}
+    template_name = "eventos/evento_form.html"
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "usuario": self.request.user}
@@ -60,8 +63,7 @@ class EventoDetalhe(_EventoDoUsuario, DetailView):
 
 class EventoEditar(_EventoDoUsuario, UpdateView):
     form_class = EventoForm
-    template_name = "core/form_generico.html"
-    extra_context = {"titulo": "Editar evento"}
+    template_name = "eventos/evento_form.html"
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "usuario": self.request.user}
@@ -119,3 +121,10 @@ class ModalidadeExcluir(EventoMixin, DeleteView):
     def get_success_url(self):
         messages.success(self.request, "Modalidade excluída.")
         return reverse("eventos:detalhe", args=[self.evento.pk])
+
+
+@login_required
+@cache_control(max_age=86400, private=True)
+def municipios(request):
+    """Lista de cidades de uma UF, usada pelo select de cidade."""
+    return JsonResponse({"cidades": cidades(request.GET.get("uf", "").upper())})

@@ -85,6 +85,8 @@ class SlotEditar(ModalidadeMixin, UpdateView):
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx["titulo"] = f"Ajustar horário – {self.object.equipe} ({self.object.descricao})"
+        ctx["voltar_url"] = reverse("cronograma:modalidade", args=[self.evento.pk, self.modalidade.pk])
+        ctx["voltar_texto"] = f"Cronograma · {self.modalidade}"
         return ctx
 
     def get_success_url(self):

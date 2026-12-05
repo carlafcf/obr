@@ -1,15 +1,15 @@
-<div class="table-responsive">
-<table class="table table-bordered grade bg-white">
-  <thead class="table-light"><tr><th>Horário</th>{% for r in recursos %}<th>{{ r.nome }}</th>{% endfor %}</tr></thead>
+<div class="card"><div class="table-responsive">
+<table class="table table-bordered grade">
+  <thead><tr><th>Horário</th>{% for r in recursos %}<th>{{ r.nome }}</th>{% endfor %}</tr></thead>
   <tbody>
   {% for hora, celulas in grade.items %}
     <tr><th>{{ hora }}</th>
       {% for s in celulas %}
-        {% if s %}<td><a class="slot {{ s.tipo }}" href="{% url 'cronograma:slot_editar' evento.pk modalidade.pk s.pk %}" title="Ajustar">{{ s.equipe.nome }}{% if s.tipo == 'rodada' and modalidade.num_rodadas > 1 %} <small class="text-muted">R{{ s.numero }}</small>{% endif %}</a></td>
-        {% else %}<td class="vazio"></td>{% endif %}
+        {% if s %}<td><a class="slot {{ s.tipo }}" href="{% url 'cronograma:slot_editar' evento.pk modalidade.pk s.pk %}" title="Ajustar horário"><span>{{ s.equipe.nome }}</span>{% if s.tipo == 'rodada' and modalidade.num_rodadas > 1 %}<small>R{{ s.numero }}</small>{% endif %}</a></td>
+        {% else %}<td></td>{% endif %}
       {% endfor %}
     </tr>
   {% endfor %}
   </tbody>
 </table>
-</div>
+</div></div>

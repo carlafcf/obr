@@ -1,54 +1,58 @@
 {% extends "base.html" %}
-{% block conteudo %}
-<p class="mb-1 no-print"><a href="{% url 'eventos:detalhe' evento.pk %}">&larr; {{ evento.nome }}</a></p>
-<div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
-  <div>
-    <h1 class="h3 mb-0">Cronograma – {{ modalidade }}</h1>
-    <div class="text-muted">{{ modalidade.data|date:"d/m/Y" }} · {{ modalidade.hora_inicio|time:"H:i" }}–{{ modalidade.hora_fim|time:"H:i" }}{% if modalidade.pausa_inicio %} · pausa {{ modalidade.pausa_inicio|time:"H:i" }}–{{ modalidade.pausa_fim|time:"H:i" }}{% endif %}</div>
+{% block cabecalho %}
+<div class="page-header">
+  <div>{% include "equipes/_crumbs.html" %}
+    <h1>Cronograma</h1>
+    <p class="sub d-flex flex-wrap gap-3"><span><i class="bi bi-calendar3 me-1"></i>{{ modalidade.data|date:"d/m/Y" }}</span>
+      <span><i class="bi bi-clock me-1"></i>{{ modalidade.hora_inicio|time:"H:i" }} – {{ modalidade.hora_fim|time:"H:i" }}</span>
+      {% if modalidade.pausa_inicio %}<span><i class="bi bi-cup-hot me-1"></i>pausa {{ modalidade.pausa_inicio|time:"H:i" }} – {{ modalidade.pausa_fim|time:"H:i" }}</span>{% endif %}</p>
   </div>
-  <div class="d-flex gap-2 no-print">
+  <div class="acoes no-print">
+    {% if tem_slots %}
+      <button class="btn btn-light" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
+      <a class="btn btn-light" href="{% url 'cronograma:exportar' evento.pk modalidade.pk %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+    {% endif %}
     <form method="post" onsubmit="return {% if tem_slots %}confirm('Gerar novamente substitui o cronograma atual, incluindo ajustes manuais. Continuar?'){% else %}true{% endif %};">{% csrf_token %}
       <button class="btn btn-primary"><i class="bi bi-magic"></i> {% if tem_slots %}Gerar novamente{% else %}Gerar cronograma{% endif %}</button>
     </form>
-    {% if tem_slots %}
-      <a class="btn btn-outline-success" href="{% url 'cronograma:exportar' evento.pk modalidade.pk %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
-      <button class="btn btn-outline-secondary" onclick="window.print()"><i class="bi bi-printer"></i> Imprimir</button>
-    {% endif %}
   </div>
 </div>
-
+{% endblock %}
+{% block conteudo %}
 {% if problemas %}
-<div class="alert alert-warning no-print"><strong><i class="bi bi-exclamation-triangle"></i> {{ problemas|length }} alerta(s) no cronograma:</strong>
-  <ul class="mb-0 small">{% for p in problemas %}<li>{{ p }}</li>{% endfor %}</ul></div>
+<div class="alert alert-warning no-print"><i class="bi bi-exclamation-triangle-fill"></i><div><strong>{{ problemas|length }} alerta{{ problemas|length|pluralize }} no cronograma</strong>
+  <ul class="mb-0 ps-3 small">{% for p in problemas %}<li>{{ p }}</li>{% endfor %}</ul></div></div>
 {% elif tem_slots %}
-<div class="alert alert-success py-2 no-print"><i class="bi bi-check-circle"></i> Nenhum conflito encontrado.</div>
+<div class="alert alert-success no-print"><i class="bi bi-check-circle-fill"></i><div>Nenhum conflito encontrado. Clique em um horário para ajustá-lo manualmente.</div></div>
 {% endif %}
 
 {% if not tem_slots %}
-  <div class="alert alert-light border">Nenhum horário gerado ainda. Confira se a modalidade tem equipes, {{ modalidade.nome_arena|lower }}s e salas de entrevista e clique em <strong>Gerar cronograma</strong>.</div>
+  <div class="card"><div class="vazio-estado">
+    <div class="icone-suave"><i class="bi bi-magic"></i></div><h3>Nenhum horário gerado</h3>
+    <p class="small">Confira se a modalidade tem equipes, {{ modalidade.nome_arena|lower }}s e salas de entrevista, e clique em <strong>Gerar cronograma</strong>.</p>
+  </div></div>
 {% else %}
-<ul class="nav nav-tabs no-print" role="tablist">
-  <li class="nav-item"><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#aba-rodadas">{{ modalidade.nome_rodada }}s</button></li>
-  {% if modalidade.tem_entrevista %}<li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-entrevistas">Entrevistas</button></li>{% endif %}
-  <li class="nav-item"><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-equipes">Por equipe</button></li>
+<ul class="nav abas no-print" role="tablist">
+  <li><button class="nav-link active" data-bs-toggle="tab" data-bs-target="#aba-rodadas">{{ modalidade.nome_rodada }}s</button></li>
+  {% if modalidade.tem_entrevista %}<li><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-entrevistas">Entrevistas</button></li>{% endif %}
+  <li><button class="nav-link" data-bs-toggle="tab" data-bs-target="#aba-equipes">Por equipe</button></li>
 </ul>
-<div class="tab-content pt-3">
+<div class="tab-content">
   <div class="tab-pane fade show active" id="aba-rodadas">{% include "cronograma/_grade.html" with grade=grade_rodadas recursos=arenas %}</div>
   {% if modalidade.tem_entrevista %}
   <div class="tab-pane fade" id="aba-entrevistas">
-    <p class="small text-muted">{% for s in salas %}<strong>{{ s.nome }}</strong>: {% for a in s.avaliadores.all %}{{ a }}{% if not forloop.last %}, {% endif %}{% empty %}sem avaliadores{% endfor %}{% if not forloop.last %} · {% endif %}{% endfor %}</p>
+    <div class="d-flex flex-wrap gap-2 mb-3">{% for s in salas %}<span class="chip"><i class="bi bi-door-open"></i> <strong>{{ s.nome }}</strong>: {% for a in s.avaliadores.all %}{{ a }}{% if not forloop.last %}, {% endif %}{% empty %}sem avaliadores{% endfor %}</span>{% endfor %}</div>
     {% include "cronograma/_grade.html" with grade=grade_entrevistas recursos=salas %}
   </div>
   {% endif %}
   <div class="tab-pane fade" id="aba-equipes">
-    <table class="table table-sm bg-white">
+    <div class="card"><div class="table-responsive"><table class="table tabela">
       <thead><tr><th>Equipe</th><th>Agenda</th></tr></thead>
       <tbody>{% for equipe, lista in por_equipe.items %}
-        <tr><td>{{ equipe.nome }}</td><td>{% for s in lista %}<span class="badge {% if s.tipo == 'entrevista' %}text-bg-warning{% else %}text-bg-primary{% endif %} me-1">{{ s.inicio|time:"H:i" }} {{ s.descricao }} · {{ s.local }}</span>{% empty %}<span class="text-danger">sem horários</span>{% endfor %}</td></tr>
+        <tr><td class="principal">{{ equipe.nome }}</td><td>{% for s in lista %}<span class="chip {% if s.tipo == 'entrevista' %}chip-alerta{% else %}chip-primario{% endif %} me-1">{{ s.inicio|time:"H:i" }} · {{ s.descricao }} · {{ s.local }}</span>{% empty %}<span class="chip chip-perigo">sem horários</span>{% endfor %}</td></tr>
       {% endfor %}</tbody>
-    </table>
+    </table></div></div>
   </div>
 </div>
-<p class="small text-muted no-print">Clique num horário para ajustá-lo manualmente. Os alertas acima são recalculados a cada alteração.</p>
 {% endif %}
 {% endblock %}

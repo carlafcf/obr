@@ -8,8 +8,11 @@ from django.utils import timezone
 
 from core.choices import NIVEIS_POR_MODALIDADE, NIVEL_CHOICES, Modalidade
 
+from .municipios import UF_CHOICES, cidade_oficial
+
 
 def ano_atual():
+    """Mantida porque a migração 0001 a referencia."""
     return timezone.localdate().year
 
 
@@ -18,12 +21,16 @@ class Evento(models.Model):
         ESTADUAL = "estadual", "Estadual"
         REGIONAL = "regional", "Regional"
 
-    nome = models.CharField(max_length=200)
-    ano = models.PositiveSmallIntegerField(default=ano_atual)
+    nome = models.CharField(max_length=250, editable=False, help_text="Gerado a partir de etapa, UF, cidade e data.")
     etapa = models.CharField(max_length=20, choices=Etapa.choices)
-    uf = models.CharField("UF / Região", max_length=50)
-    cidade = models.CharField(max_length=100, blank=True)
-    local = models.CharField(max_length=200, blank=True)
+    uf = models.CharField("UF", max_length=2, choices=UF_CHOICES)
+    cidade = models.CharField(max_length=100)
+    data_inicio = models.DateField("data")
+    data_fim = models.DateField(
+        "último dia", null=True, blank=True, help_text="Preencha apenas se o evento durar mais de um dia."
+    )
+    ano = models.PositiveSmallIntegerField(editable=False)
+    local = models.CharField("local (opcional)", max_length=200, blank=True, help_text="Ex.: Ginásio da UFCG.")
     organizadores = models.ManyToManyField(
         settings.AUTH_USER_MODEL, related_name="eventos_organizados", blank=True
     )
@@ -35,10 +42,46 @@ class Evento(models.Model):
     class Meta:
         verbose_name = "evento"
         verbose_name_plural = "eventos"
-        ordering = ["-ano", "nome"]
+        ordering = ["-data_inicio", "uf"]
 
     def __str__(self):
-        return f"{self.nome} ({self.ano})"
+        return self.nome
+
+    @property
+    def periodo(self):
+        if self.data_fim and self.data_fim != self.data_inicio:
+            if self.data_fim.month == self.data_inicio.month and self.data_fim.year == self.data_inicio.year:
+                return f"{self.data_inicio:%d}–{self.data_fim:%d/%m/%Y}"
+            return f"{self.data_inicio:%d/%m/%Y} a {self.data_fim:%d/%m/%Y}"
+        return f"{self.data_inicio:%d/%m/%Y}"
+
+    @property
+    def dias(self):
+        fim = self.data_fim or self.data_inicio
+        return [self.data_inicio + datetime.timedelta(days=i) for i in range((fim - self.data_inicio).days + 1)]
+
+    def gerar_nome(self):
+        return f"Etapa {self.get_etapa_display()} {self.uf} – {self.cidade} – {self.periodo}"
+
+    def clean(self):
+        erros = {}
+        if self.data_inicio and self.data_fim and self.data_fim < self.data_inicio:
+            erros["data_fim"] = "O último dia deve ser igual ou posterior à data de início."
+        if self.uf and self.cidade:
+            oficial = cidade_oficial(self.uf, self.cidade)
+            if oficial is None:
+                erros["cidade"] = f"Escolha uma cidade de {self.get_uf_display()}."
+            else:
+                self.cidade = oficial
+        if erros:
+            raise ValidationError(erros)
+
+    def save(self, *args, **kwargs):
+        if self.data_fim == self.data_inicio:
+            self.data_fim = None
+        self.ano = self.data_inicio.year
+        self.nome = self.gerar_nome()
+        super().save(*args, **kwargs)
 
     def pode_gerenciar(self, usuario):
         return usuario.is_authenticated and (usuario.eh_admin or self.organizadores.filter(pk=usuario.pk).exists())
@@ -122,6 +165,8 @@ class ModalidadeEvento(models.Model):
         if self.modalidade and self.nivel is not None and self.nivel not in NIVEIS_POR_MODALIDADE[self.modalidade]:
             validos = ", ".join(str(n) for n in NIVEIS_POR_MODALIDADE[self.modalidade])
             erros["nivel"] = f"Níveis válidos para {self.get_modalidade_display()}: {validos}."
+        if self.data and self.evento_id and self.data not in self.evento.dias:
+            erros["data"] = f"A data deve estar dentro do período do evento ({self.evento.periodo})."
         if self.hora_inicio and self.hora_fim and self.hora_fim <= self.hora_inicio:
             erros["hora_fim"] = "O fim deve ser depois do início."
         if bool(self.pausa_inicio) != bool(self.pausa_fim):

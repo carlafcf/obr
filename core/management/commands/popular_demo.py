@@ -26,6 +26,8 @@ class Command(BaseCommand):
         ano = datetime.date.today().year
 
         def usuario(username, nome, papel, **extra):
+            nome, _, sobrenome = nome.partition(" ")
+            extra["last_name"] = sobrenome
             u, criado = Usuario.objects.get_or_create(
                 username=username, defaults={"first_name": nome, "papel": papel, **extra}
             )
@@ -34,9 +36,11 @@ class Command(BaseCommand):
                 u.save()
             return u
 
-        usuario("admin", "Admin", Usuario.Papel.ADMIN, is_staff=True, is_superuser=True)
-        org = usuario("organizador", "Organizadora", Usuario.Papel.ORGANIZADOR)
-        avaliadores = [usuario(f"avaliador{i}", f"Avaliador {i}", Usuario.Papel.AVALIADOR) for i in range(1, 9)]
+        usuario("admin", "Administração OBR", Usuario.Papel.ADMIN, is_staff=True, is_superuser=True)
+        org = usuario("organizador", "Carla Organizadora", Usuario.Papel.ORGANIZADOR)
+        nomes = ["Ana Souza", "Bruno Lima", "Carlos Melo", "Daniela Rocha", "Eduardo Alves", "Fernanda Dias",
+                 "Gabriel Costa", "Helena Martins"]
+        avaliadores = [usuario(f"avaliador{i}", n, Usuario.Papel.AVALIADOR) for i, n in enumerate(nomes, start=1)]
 
         # Regras de nota final (valores de exemplo — ajuste na Administração).
         resgate, criada = RegraNotaFinal.objects.get_or_create(
@@ -86,13 +90,17 @@ class Command(BaseCommand):
                 )
 
         # Evento de exemplo.
-        evento, criado = Evento.objects.get_or_create(
-            nome="OBR Estadual – Demonstração", ano=ano,
-            defaults={"etapa": Evento.Etapa.ESTADUAL, "uf": "PB", "cidade": "Campina Grande", "local": "Ginásio"},
-        )
+        dia = datetime.date.today() + datetime.timedelta(days=30)
+        evento = Evento.objects.filter(organizadores=org).first()
+        criado = evento is None
+        if criado:
+            evento = Evento(
+                etapa=Evento.Etapa.ESTADUAL, uf="PB", cidade="Campina Grande", local="Ginásio",
+                data_inicio=dia, data_fim=dia + datetime.timedelta(days=1),
+            )
+            evento.save()
         evento.organizadores.add(org)
         if criado:
-            dia = datetime.date.today() + datetime.timedelta(days=30)
             config = [
                 (Modalidade.RESGATE, 1, dia, 24, 3),
                 (Modalidade.RESGATE, 2, dia, 14, 2),

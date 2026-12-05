@@ -16,7 +16,10 @@ class ViewsTest(TestCase):
         self.org = Usuario.objects.create_user("org", password="x", papel="organizador")
         self.outro = Usuario.objects.create_user("org2", password="x", papel="organizador")
         self.aval = Usuario.objects.create_user("av", password="x", papel="avaliador")
-        self.evento = Evento.objects.create(nome="Ev", etapa="estadual", uf="PB")
+        self.evento = Evento.objects.create(
+            etapa="estadual", uf="PB", cidade="Campina Grande",
+            data_inicio=datetime.date(2026, 9, 12), data_fim=datetime.date(2026, 9, 13),
+        )
         self.evento.organizadores.add(self.org)
         self.m = ModalidadeEvento.objects.create(
             evento=self.evento, modalidade="resgate", nivel=1, data=datetime.date(2026, 9, 12),
@@ -40,6 +43,27 @@ class ViewsTest(TestCase):
         ]
         for url in urls:
             self.assertEqual(self.client.get(url).status_code, 200, url)
+
+    def test_criar_evento(self):
+        self.client.force_login(self.admin)
+        self.org.first_name, self.org.last_name = "Carla", "Silva"
+        self.org.save()
+        r = self.client.get(reverse("eventos:criar"))
+        self.assertContains(r, "Carla Silva")
+        r = self.client.get(reverse("eventos:municipios") + "?uf=PB")
+        self.assertIn("Campina Grande", r.json()["cidades"])
+        r = self.client.post(reverse("eventos:criar"), {
+            "etapa": "regional", "uf": "PB", "cidade": "João Pessoa", "data_inicio": "2026-10-03",
+            "organizadores": [self.org.pk],
+        })
+        self.assertEqual(r.status_code, 302)
+        e = Evento.objects.get(uf="PB", cidade="João Pessoa")
+        self.assertEqual(e.nome, "Etapa Regional PB – João Pessoa – 03/10/2026")
+        self.assertCountEqual(e.organizadores.all(), [self.org, self.admin])
+        r = self.client.post(reverse("eventos:criar"), {
+            "etapa": "regional", "uf": "PB", "cidade": "Recife", "data_inicio": "2026-10-03",
+        })
+        self.assertEqual(r.status_code, 200)
 
     def test_permissoes(self):
         self.client.force_login(self.outro)

@@ -1,5 +1,6 @@
 from django import forms
 from django.db.models import Q
+from django.urls import reverse_lazy
 
 from core.forms import BootstrapMixin, FormBase
 from core.models import Usuario
@@ -7,23 +8,51 @@ from entrevistas.models import FormularioEntrevista
 from pontuacao.models import RegraNotaFinal
 
 from .models import Arena, Evento, ModalidadeEvento, SalaEntrevista
+from .municipios import UF_CHOICES, cidades
+
+
+class UsuarioPorNomeField(forms.ModelMultipleChoiceField):
+    def label_from_instance(self, usuario):
+        return usuario.get_full_name() or usuario.username
 
 
 class EventoForm(FormBase):
+    organizadores = UsuarioPorNomeField(queryset=Usuario.objects.none(), required=False)
+
     class Meta:
         model = Evento
-        fields = ["nome", "ano", "etapa", "uf", "cidade", "local", "organizadores", "publicado"]
+        fields = ["etapa", "uf", "cidade", "data_inicio", "data_fim", "local", "organizadores", "publicado"]
+        widgets = {
+            "etapa": forms.RadioSelect,
+            "data_inicio": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "data_fim": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+        }
 
     def __init__(self, *args, usuario=None, **kwargs):
         super().__init__(*args, **kwargs)
+        self.fields["etapa"].choices = Evento.Etapa.choices
+        if not self.instance.pk:
+            self.fields["etapa"].initial = Evento.Etapa.ESTADUAL
+        self.fields["uf"].choices = [("", "Selecione o estado")] + UF_CHOICES
+        self.fields["uf"].widget.attrs.update({"data-tom": "single", "data-placeholder": "Selecione o estado"})
+        # A cidade é um select preenchido conforme a UF (via JavaScript); aqui montamos as opções válidas.
+        uf = self.data.get(self.add_prefix("uf")) if self.is_bound else self.instance.uf
+        self.fields["cidade"].widget = forms.Select(
+            choices=[("", "Selecione a cidade")] + [(c, c) for c in cidades(uf or "")],
+            attrs={
+                "class": "form-select",
+                "data-cidades-url": reverse_lazy("eventos:municipios"),
+                "data-placeholder": "Selecione a cidade",
+            },
+        )
         self.fields["organizadores"].queryset = Usuario.objects.filter(
             papel__in=[Usuario.Papel.ORGANIZADOR, Usuario.Papel.ADMIN], is_active=True
-        )
-        self.fields["organizadores"].widget.attrs["size"] = 6
+        ).order_by("first_name", "last_name", "username")
+        self.fields["organizadores"].widget.attrs.update({"class": "form-select", "data-tom": "multi"})
+        self.fields["organizadores"].help_text = "Quem pode gerenciar este evento."
         if usuario is not None and not usuario.eh_admin:
             # Organizadores não alteram a lista de organizadores.
             del self.fields["organizadores"]
-
 
 class ModalidadeEventoForm(FormBase):
     class Meta:
@@ -46,6 +75,14 @@ class ModalidadeEventoForm(FormBase):
         self.fields["regra"].queryset = RegraNotaFinal.objects.filter(ativo=True)
         self.fields["formulario"].help_text = "Em branco: o sistema escolhe o formulário ativo mais recente."
         self.fields["regra"].help_text = "Em branco: o sistema escolhe a regra ativa mais recente."
+        if evento is not None:
+            if not self.instance.pk:
+                self.fields["data"].initial = evento.data_inicio
+            if len(evento.dias) > 1:
+                self.fields["data"].widget = forms.Select(
+                    choices=[(d.isoformat(), d.strftime("%d/%m/%Y")) for d in evento.dias],
+                    attrs={"class": "form-select"},
+                )
 
     def clean(self):
         dados = super().clean()
@@ -83,14 +120,16 @@ class ArenaForm(BootstrapMixin, forms.ModelForm):
 
 
 class SalaForm(BootstrapMixin, forms.ModelForm):
+    avaliadores = UsuarioPorNomeField(queryset=Usuario.objects.none(), required=False)
+
     class Meta:
         model = SalaEntrevista
         fields = ["nome", "avaliadores"]
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["avaliadores"].queryset = Usuario.objects.filter(is_active=True)
-        self.fields["avaliadores"].widget.attrs["size"] = 4
+        self.fields["avaliadores"].queryset = Usuario.objects.filter(is_active=True).order_by("first_name", "username")
+        self.fields["avaliadores"].widget.attrs.update({"class": "form-select", "data-tom": "multi"})
 
 
 ArenaFormSet = forms.inlineformset_factory(ModalidadeEvento, Arena, form=ArenaForm, extra=2, can_delete=True)

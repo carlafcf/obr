@@ -1,15 +1,57 @@
 {% extends "base.html" %}
-{% block conteudo %}
-<p class="mb-1"><a href="{% url 'eventos:detalhe' evento.pk %}">&larr; {{ evento.nome }}</a></p>
-<h1 class="h3 mb-4">{% if object %}Configurar {{ object }}{% else %}Nova modalidade{% endif %}</h1>
-<form method="post">{% csrf_token %}
-  <div class="card card-body mb-4">{% include "core/_campos.html" with colunas=4 %}</div>
-  <div class="row">
-    <div class="col-lg-4">{% include "core/_formset.html" with fs=formsets.arenas titulo="Arenas / Palcos" %}</div>
-    <div class="col-lg-8">{% include "core/_formset.html" with fs=formsets.salas titulo="Salas de entrevista (avaliadores fixos)" %}
-      <p class="small text-muted">Segure Ctrl (ou Cmd) para selecionar mais de um avaliador.</p></div>
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs"><a href="{% url 'eventos:lista' %}">Eventos</a><i class="bi bi-chevron-right"></i><a href="{% url 'eventos:detalhe' evento.pk %}">{{ evento.nome }}</a></nav>
+    <h1>{% if object %}Configurar {{ object }}{% else %}Nova modalidade{% endif %}</h1>
   </div>
-  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
-  <a href="{% url 'eventos:detalhe' evento.pk %}" class="btn btn-link">Cancelar</a>
+</div>
+{% endblock %}
+{% block conteudo %}
+<form method="post">{% csrf_token %}
+  <div class="card mb-4">
+    {% if form.non_field_errors %}<div class="alert alert-danger m-3"><i class="bi bi-x-circle-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+    <div class="secao-form">
+      <h2>Modalidade e horário</h2>
+      <p class="secao-desc">Resgate: níveis 0, 1 e 2. Artística: níveis 1 e 2.</p>
+      <div class="row g-3">
+        {% include "core/_campo.html" with campo=form.modalidade col=4 %}
+        {% include "core/_campo.html" with campo=form.nivel col=4 %}
+        {% include "core/_campo.html" with campo=form.data col=4 %}
+        {% include "core/_campo.html" with campo=form.hora_inicio col=3 %}
+        {% include "core/_campo.html" with campo=form.hora_fim col=3 %}
+        {% include "core/_campo.html" with campo=form.pausa_inicio col=3 %}
+        {% include "core/_campo.html" with campo=form.pausa_fim col=3 %}
+      </div>
+    </div>
+    <div class="secao-form">
+      <h2>Rodadas / apresentações</h2>
+      <p class="secao-desc">Usado pelo gerador de cronograma.</p>
+      <div class="row g-3">
+        {% include "core/_campo.html" with campo=form.num_rodadas col=4 %}
+        {% include "core/_campo.html" with campo=form.duracao_rodada_min col=4 %}
+        {% include "core/_campo.html" with campo=form.intervalo_rodadas_min col=4 %}
+      </div>
+    </div>
+    <div class="secao-form">
+      <h2>Entrevista e avaliação</h2>
+      <p class="secao-desc">Formulário de perguntas e regra de cálculo da nota final.</p>
+      <div class="row g-3">
+        {% include "core/_campo.html" with campo=form.tem_entrevista %}
+        {% include "core/_campo.html" with campo=form.duracao_entrevista_min col=3 %}
+        {% include "core/_campo.html" with campo=form.folga_entrevista_min col=3 %}
+        {% include "core/_campo.html" with campo=form.formulario col=6 %}
+        {% include "core/_campo.html" with campo=form.regra col=6 %}
+      </div>
+    </div>
+  </div>
+  <div class="row g-4">
+    <div class="col-lg-4">{% include "core/_formset.html" with fs=formsets.arenas titulo="Arenas / palcos" descricao="Onde acontecem as rodadas." %}</div>
+    <div class="col-lg-8">{% include "core/_formset.html" with fs=formsets.salas titulo="Salas de entrevista" descricao="Cada sala tem avaliadores fixos." %}</div>
+  </div>
+  <div class="d-flex justify-content-end gap-2">
+    <a href="{% url 'eventos:detalhe' evento.pk %}" class="btn btn-light">Cancelar</a>
+    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar modalidade</button>
+  </div>
 </form>
 {% endblock %}

@@ -1,53 +1,77 @@
 {% extends "base.html" %}
-{% block conteudo %}
-<div class="d-flex flex-wrap justify-content-between align-items-start mb-4 gap-2">
+{% block titulo %}{{ evento.nome }} · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
   <div>
-    <h1 class="h3 mb-1">{{ evento.nome }}</h1>
-    <div class="text-muted">Etapa {{ evento.get_etapa_display }} · {{ evento.uf }}{% if evento.cidade %} · {{ evento.cidade }}{% endif %}{% if evento.local %} · {{ evento.local }}{% endif %} · {{ evento.ano }}</div>
-    <div class="small mt-1">Organização: {% for o in evento.organizadores.all %}{{ o }}{% if not forloop.last %}, {% endif %}{% endfor %}</div>
+    <nav class="crumbs"><a href="{% url 'eventos:lista' %}">Eventos</a></nav>
+    <h1>{{ evento.nome }}</h1>
+    <p class="sub d-flex flex-wrap gap-3">
+      <span><i class="bi bi-calendar3 me-1"></i>{{ evento.periodo }}</span>
+      <span><i class="bi bi-geo-alt me-1"></i>{{ evento.cidade }}/{{ evento.uf }}{% if evento.local %} · {{ evento.local }}{% endif %}</span>
+      <span><i class="bi bi-person me-1"></i>{% for o in evento.organizadores.all %}{{ o }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
+    </p>
   </div>
-  <div class="d-flex gap-2">
-    <a href="{% url 'cronograma:evento' evento.pk %}" class="btn btn-outline-primary"><i class="bi bi-calendar3"></i> Cronograma geral</a>
-    <a href="{% url 'eventos:editar' evento.pk %}" class="btn btn-outline-secondary"><i class="bi bi-pencil"></i> Editar</a>
+  <div class="acoes">
+    <a href="{% url 'cronograma:evento' evento.pk %}" class="btn btn-light"><i class="bi bi-calendar3"></i> Cronograma geral</a>
+    <a href="{% url 'eventos:editar' evento.pk %}" class="btn btn-light"><i class="bi bi-pencil"></i> Editar</a>
     <a href="{% url 'eventos:modalidade_criar' evento.pk %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Modalidade</a>
   </div>
 </div>
-
+{% endblock %}
+{% block conteudo %}
 {% for data, info in dias.items %}
-  <h2 class="h5 mt-4"><i class="bi bi-calendar-day"></i> {{ data|date:"l, d/m/Y"|capfirst }}
-    <span class="badge text-bg-light border">{{ info.modalidades|length }} modalidade{{ info.modalidades|length|pluralize }}</span></h2>
+  <div class="dia-titulo">
+    <div class="dia-data"><span class="mes">{{ data|date:"M" }}</span><span class="num">{{ data|date:"d" }}</span></div>
+    <div><h2>{{ data|date:"l"|capfirst }}</h2><small>{{ info.modalidades|length }} modalidade{{ info.modalidades|length|pluralize }}</small></div>
+  </div>
   {% if info.simultaneas %}
-    <div class="alert alert-info py-2 small"><i class="bi bi-intersect"></i> Acontecem ao mesmo tempo:
-      {% for a, b in info.simultaneas %}<strong>{{ a }}</strong> e <strong>{{ b }}</strong>{% if not forloop.last %}; {% endif %}{% endfor %}.
-      Arenas, salas e avaliadores de cada uma são independentes.</div>
+    <div class="alert alert-info"><i class="bi bi-intersect"></i>
+      <div>Acontecem ao mesmo tempo: {% for a, b in info.simultaneas %}<strong>{{ a }}</strong> e <strong>{{ b }}</strong>{% if not forloop.last %}; {% endif %}{% endfor %}.
+      Arenas, salas e avaliadores de cada modalidade são independentes.</div></div>
   {% endif %}
   <div class="row g-3">
   {% for m in info.modalidades %}
-    <div class="col-md-6 col-xl-4">
-      <div class="card h-100">
-        <div class="card-header d-flex justify-content-between">
-          <strong>{{ m }}</strong>
-          <span>{{ m.hora_inicio|time:"H:i" }}–{{ m.hora_fim|time:"H:i" }}</span>
+    <div class="col-md-6 col-xxl-4">
+      <div class="card mod-card h-100">
+        <div class="card-body">
+          <div class="mod-topo">
+            <div class="d-flex gap-3 align-items-center">
+              <span class="mod-icone mod-{{ m.modalidade }}"><i class="bi {% if m.modalidade == 'resgate' %}bi-cpu{% else %}bi-stars{% endif %}"></i></span>
+              <div><div class="fw-semibold">{{ m }}</div><div class="small text-muted">{{ m.hora_inicio|time:"H:i" }} – {{ m.hora_fim|time:"H:i" }}{% if m.pausa_inicio %} · pausa {{ m.pausa_inicio|time:"H:i" }}{% endif %}</div></div>
+            </div>
+            <div class="dropdown">
+              <button class="btn-icone" data-bs-toggle="dropdown"><i class="bi bi-three-dots"></i></button>
+              <ul class="dropdown-menu dropdown-menu-end shadow-sm border">
+                <li><a class="dropdown-item" href="{% url 'eventos:modalidade_editar' evento.pk m.pk %}"><i class="bi bi-gear me-2"></i>Configurar</a></li>
+                <li><a class="dropdown-item text-danger" href="{% url 'eventos:modalidade_excluir' evento.pk m.pk %}"><i class="bi bi-trash3 me-2"></i>Excluir</a></li>
+              </ul>
+            </div>
+          </div>
+          <div class="metricas">
+            <div><strong>{{ m.equipes.count }}</strong><span>equipes</span></div>
+            <div><strong>{{ m.arenas.count }}</strong><span>{{ m.nome_arena|lower }}s</span></div>
+            <div><strong>{{ m.salas.count }}</strong><span>salas</span></div>
+          </div>
+          <ul class="lista-detalhes">
+            <li><i class="bi bi-arrow-repeat"></i>{{ m.num_rodadas }} {{ m.nome_rodada|lower }}{{ m.num_rodadas|pluralize:"s" }} de {{ m.duracao_rodada_min }} min</li>
+            {% if m.tem_entrevista %}<li><i class="bi bi-chat-square-text"></i>Entrevista de {{ m.duracao_entrevista_min }} min{% if m.formulario %} · {{ m.formulario.nome }}{% endif %}</li>{% endif %}
+            <li><i class="bi bi-calculator"></i>{% if m.regra %}{{ m.regra.descricao_formula }}{% else %}Sem regra de nota definida{% endif %}</li>
+          </ul>
         </div>
-        <div class="card-body small">
-          <div>{{ m.equipes.count }} equipe(s) · {{ m.arenas.count }} {{ m.nome_arena|lower }}(s) · {{ m.salas.count }} sala(s) de entrevista</div>
-          <div>{{ m.num_rodadas }} {{ m.nome_rodada|lower }}(s) de {{ m.duracao_rodada_min }} min · intervalo mín. {{ m.intervalo_rodadas_min }} min</div>
-          {% if m.tem_entrevista %}<div>Entrevista de {{ m.duracao_entrevista_min }} min (folga {{ m.folga_entrevista_min }} min)</div>{% endif %}
-          <div class="mt-2 text-muted">Formulário: {{ m.formulario|default:"— não definido —" }}</div>
-          <div class="text-muted">Regra: {{ m.regra|default:"— não definida —" }}
-            {% if m.regra %}<br><span class="fst-italic">{{ m.regra.descricao_formula }}</span>{% endif %}</div>
-        </div>
-        <div class="card-footer d-flex flex-wrap gap-1">
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'equipes:lista' evento.pk m.pk %}"><i class="bi bi-people"></i> Equipes</a>
-          <a class="btn btn-sm btn-outline-primary" href="{% url 'cronograma:modalidade' evento.pk m.pk %}"><i class="bi bi-clock"></i> Cronograma</a>
-          <a class="btn btn-sm btn-outline-secondary" href="{% url 'eventos:modalidade_editar' evento.pk m.pk %}"><i class="bi bi-gear"></i> Configurar</a>
-          <a class="btn btn-sm btn-link text-danger ms-auto" href="{% url 'eventos:modalidade_excluir' evento.pk m.pk %}"><i class="bi bi-trash"></i></a>
+        <div class="card-footer d-flex gap-2">
+          <a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'equipes:lista' evento.pk m.pk %}"><i class="bi bi-people"></i> Equipes</a>
+          <a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'cronograma:modalidade' evento.pk m.pk %}"><i class="bi bi-clock"></i> Cronograma</a>
         </div>
       </div>
     </div>
   {% endfor %}
   </div>
 {% empty %}
-  <div class="alert alert-light border">Nenhuma modalidade cadastrada. <a href="{% url 'eventos:modalidade_criar' evento.pk %}">Cadastre a primeira</a>.</div>
+  <div class="card"><div class="vazio-estado">
+    <div class="icone-suave"><i class="bi bi-grid-3x3-gap"></i></div>
+    <h3>Nenhuma modalidade cadastrada</h3>
+    <p class="small">Cadastre as modalidades (Resgate N0, N1, N2, Artística N1, N2) com seus dias e horários.</p>
+    <a href="{% url 'eventos:modalidade_criar' evento.pk %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Cadastrar modalidade</a>
+  </div></div>
 {% endfor %}
 {% endblock %}

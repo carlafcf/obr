@@ -1,21 +1,30 @@
 {% extends "base.html" %}
-{% block conteudo %}
-<div class="d-flex justify-content-between align-items-center mb-3">
-  <h1 class="h3 mb-0">Regras de nota final</h1>
-  <a href="{% url 'pontuacao:criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nova regra</a>
+{% block cabecalho %}
+<div class="page-header">
+  <div><h1>Regras de nota final</h1><p class="sub">Como a nota final de cada modalidade é calculada.</p></div>
+  <div class="acoes"><a href="{% url 'pontuacao:criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nova regra</a></div>
 </div>
-<table class="table table-hover bg-white">
-  <thead><tr><th>Nome</th><th>Modalidade</th><th>Nível</th><th>Ano</th><th>Fórmula</th><th>Desempate</th><th>Ativa</th><th></th></tr></thead>
-  <tbody>
-  {% for r in object_list %}
-    <tr><td><a href="{% url 'pontuacao:editar' r.pk %}">{{ r.nome }}</a></td><td>{{ r.get_modalidade_display }}</td>
-      <td>{{ r.get_nivel_display|default:"Todos" }}</td><td>{{ r.ano }}</td>
-      <td class="small">{{ r.descricao_formula }}</td>
-      <td class="small">{% for d in r.desempates.all %}{{ d }}<br>{% empty %}—{% endfor %}</td>
-      <td>{% if r.ativo %}<i class="bi bi-check-circle text-success"></i>{% endif %}</td>
-      <td class="text-end"><a href="{% url 'pontuacao:excluir' r.pk %}" class="text-danger"><i class="bi bi-trash"></i></a></td></tr>
-  {% empty %}<tr><td colspan="8" class="text-muted">Nenhuma regra cadastrada.</td></tr>
-  {% endfor %}
-  </tbody>
-</table>
+{% endblock %}
+{% block conteudo %}
+<div class="card">
+  {% if object_list %}
+  <div class="table-responsive"><table class="table tabela">
+    <thead><tr><th>Nome</th><th>Modalidade</th><th>Nível</th><th>Ano</th><th>Fórmula</th><th>Desempate</th><th>Situação</th><th></th></tr></thead>
+    <tbody>
+    {% for r in object_list %}
+      <tr><td><a class="principal" href="{% url 'pontuacao:editar' r.pk %}">{{ r.nome }}</a></td>
+        <td>{{ r.get_modalidade_display }}</td><td>{{ r.get_nivel_display|default:"Todos" }}</td><td>{{ r.ano }}</td>
+        <td><code>{{ r.descricao_formula }}</code></td>
+        <td class="small text-muted">{% for d in r.desempates.all %}{{ d }}<br>{% empty %}—{% endfor %}</td>
+        <td>{% if r.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativa</span>{% else %}<span class="chip">Inativa</span>{% endif %}</td>
+        <td class="text-end"><a href="{% url 'pontuacao:excluir' r.pk %}" class="btn-icone btn-texto-perigo d-inline-grid" title="Excluir"><i class="bi bi-trash3"></i></a></td></tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-calculator"></i></div><h3>Nenhuma regra</h3>
+    <p class="small">Defina como a nota final será calculada.</p>
+    <a href="{% url 'pontuacao:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nova regra</a></div>
+  {% endif %}
+</div>
 {% endblock %}

@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block titulo %}{% if object %}Editar evento{% else %}Novo evento{% endif %} · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs">
+      <a href="{% url 'eventos:lista' %}">Eventos</a>
+      {% if object %}<i class="bi bi-chevron-right"></i><a href="{% url 'eventos:detalhe' object.pk %}">{{ object.nome }}</a>{% endif %}
+    </nav>
+    <h1>{% if object %}Editar evento{% else %}Novo evento{% endif %}</h1>
+    <p class="sub">O nome do evento é montado automaticamente a partir da etapa, do estado, da cidade e da data.</p>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+<form method="post" id="form-evento">{% csrf_token %}
+<div class="row g-4">
+  <div class="col-xl-8">
+    <div class="card">
+      {% if form.non_field_errors %}<div class="alert alert-danger m-3"><i class="bi bi-x-circle-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+      <div class="secao-form">
+        <h2>Etapa e data</h2>
+        <p class="secao-desc">Se o evento durar mais de um dia, informe também o último dia.</p>
+        <div class="row g-3">
+          {% include "core/_campo.html" with campo=form.etapa col=12 %}
+          {% include "core/_campo.html" with campo=form.data_inicio col=6 %}
+          {% include "core/_campo.html" with campo=form.data_fim col=6 %}
+        </div>
+      </div>
+      <div class="secao-form">
+        <h2>Local</h2>
+        <p class="secao-desc">Escolha o estado e depois a cidade.</p>
+        <div class="row g-3">
+          {% include "core/_campo.html" with campo=form.uf col=5 %}
+          {% include "core/_campo.html" with campo=form.cidade col=7 %}
+          {% include "core/_campo.html" with campo=form.local col=12 %}
+        </div>
+      </div>
+      <div class="secao-form">
+        <h2>Organização</h2>
+        <p class="secao-desc">Quem pode gerenciar o evento e se ele aparece no site público.</p>
+        <div class="row g-3">
+          {% if form.organizadores %}{% include "core/_campo.html" with campo=form.organizadores col=12 %}{% endif %}
+          {% include "core/_campo.html" with campo=form.publicado col=12 %}
+        </div>
+      </div>
+      <div class="card-footer d-flex justify-content-end gap-2">
+        <a href="{% if object %}{% url 'eventos:detalhe' object.pk %}{% else %}{% url 'eventos:lista' %}{% endif %}" class="btn btn-light">Cancelar</a>
+        <button class="btn btn-primary"><i class="bi bi-check-lg"></i> {% if object %}Salvar alterações{% else %}Criar evento{% endif %}</button>
+      </div>
+    </div>
+  </div>
+  <div class="col-xl-4">
+    <div class="preview-nome position-sticky" style="top:24px">
+      <div class="rotulo"><i class="bi bi-stars"></i> Nome do evento</div>
+      <div class="nome" id="preview-nome">{{ object.nome|default:"Preencha os campos ao lado" }}</div>
+      <p class="small text-muted mt-2 mb-0">Gerado automaticamente. Ele aparece nos cronogramas, nos resultados e no site público.</p>
+    </div>
+  </div>
+</div>
+</form>
+{% endblock %}
+{% block scripts %}
+<script>
+(function () {
+  const form = document.getElementById("form-evento");
+  const uf = form.querySelector("[name=uf]");
+  const cidade = form.querySelector("[name=cidade]");
+  const preview = document.getElementById("preview-nome");
+
+  function fmt(iso) { if (!iso) return ""; const [a, m, d] = iso.split("-"); return d + "/" + m + "/" + a; }
+  function periodo() {
+    const i = form.querySelector("[name=data_inicio]").value, f = form.querySelector("[name=data_fim]").value;
+    if (!i) return "";
+    if (!f || f === i) return fmt(i);
+    const [ai, mi, di] = i.split("-"), [af, mf, df] = f.split("-");
+    if (ai === af && mi === mf) return di + "–" + df + "/" + mf + "/" + af;
+    return fmt(i) + " a " + fmt(f);
+  }
+  function atualizar() {
+    const etapa = form.querySelector("[name=etapa]:checked");
+    const partes = [];
+    partes.push("Etapa " + (etapa ? etapa.nextElementSibling.textContent.trim() : "…") + " " + (uf.value || "UF"));
+    partes.push(cidade.value || "Cidade");
+    partes.push(periodo() || "Data");
+    preview.textContent = partes.join(" – ");
+  }
+
+  // Cidade com busca, recarregada quando a UF muda.
+  let tsCidade = null;
+  document.addEventListener("DOMContentLoaded", function () {
+    tsCidade = new TomSelect(cidade, { maxOptions: null, placeholder: "Selecione a cidade", allowEmptyOption: false,
+      render: { no_results: () => '<div class="no-results">Nenhuma cidade encontrada</div>' } });
+    if (!uf.value) tsCidade.disable();
+    tsCidade.on("change", atualizar);
+    atualizar();
+  });
+  uf.addEventListener("change", function () {
+    tsCidade.clear(); tsCidade.clearOptions();
+    if (!uf.value) { tsCidade.disable(); atualizar(); return; }
+    fetch(cidade.dataset.cidadesUrl + "?uf=" + encodeURIComponent(uf.value))
+      .then(r => r.json())
+      .then(dados => {
+        tsCidade.addOptions(dados.cidades.map(c => ({ value: c, text: c })));
+        tsCidade.enable(); tsCidade.refreshOptions(false); tsCidade.focus();
+      });
+    atualizar();
+  });
+  form.addEventListener("input", atualizar);
+  form.addEventListener("change", atualizar);
+})();
+</script>
+{% endblock %}

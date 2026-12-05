@@ -58,7 +58,7 @@ equipes/       equipes + importação de planilha .xlsx (com pré-visualização
 cronograma/    gerador de cronograma, validação de conflitos, ajuste manual, exportação Excel
 entrevistas/   formulários de entrevista e perguntas (cadastrados pelo admin)
 pontuacao/     regras de nota final (componentes, pesos, agregação, desempate)
-templates/     telas (Bootstrap 5, servido localmente – funciona sem internet externa)
+templates/     telas (Bootstrap 5 + tema próprio em static/css/tema.css; tudo servido localmente)
 tests/         testes automatizados
 ```
 
@@ -74,6 +74,12 @@ tests/         testes automatizados
   *soma/média de todas*, *soma/média das N melhores* ou *melhor nota*, e critérios de desempate em ordem.
   - Resgate (atual): somente rodadas; a entrevista é avaliada à parte.
   - Artística (atual): apresentação + entrevista, com pesos.
+
+## Dados e bibliotecas de terceiros
+
+- Municípios: `eventos/dados/municipios.json`, gerado a partir do dataset
+  [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (MIT), baseado no IBGE.
+- Bootstrap, Bootstrap Icons, Tom Select e a fonte Inter ficam em `static/vendor/` (licenças em cada pasta).
 
 ## Roadmap
 

@@ -1,12 +1,22 @@
 {% extends "base.html" %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs"><a href="{% url 'entrevistas:lista' %}">Formulários de entrevista</a></nav>
+    <h1>{% if object %}{{ object.nome }}{% else %}Novo formulário de entrevista{% endif %}</h1>
+  </div>
+</div>
+{% endblock %}
 {% block conteudo %}
-<h1 class="h3 mb-4">{% if object %}Editar formulário{% else %}Novo formulário de entrevista{% endif %}</h1>
 <form method="post">{% csrf_token %}
-  <div class="card card-body mb-4">{% include "core/_campos.html" with colunas=4 %}</div>
-  {% include "core/_formset.html" with fs=formsets.perguntas titulo="Perguntas" %}
-  <p class="small text-muted">Pontuação de cada pergunta = valor da resposta × peso. “Escala”: o avaliador dá uma nota entre o mínimo e o máximo.
-    “Sim/Não”: Sim vale 1. “Múltipla escolha”: informe as opções como <code>texto|pontos</code>, uma por linha.</p>
-  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
-  <a href="{% url 'entrevistas:lista' %}" class="btn btn-link">Cancelar</a>
+  <div class="card mb-4"><div class="secao-form">
+    <h2>Dados do formulário</h2><p class="secao-desc">Nível em branco: vale para todos os níveis da modalidade.</p>
+    {% include "core/_campos.html" with colunas=4 %}
+  </div></div>
+  {% include "core/_formset.html" with fs=formsets.perguntas titulo="Perguntas" descricao="Pontuação de cada pergunta = resposta × peso. Múltipla escolha: uma opção por linha no formato texto|pontos." %}
+  <div class="d-flex justify-content-end gap-2">
+    <a href="{% url 'entrevistas:lista' %}" class="btn btn-light">Cancelar</a>
+    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+  </div>
 </form>
 {% endblock %}

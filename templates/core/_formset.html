@@ -1,39 +1,37 @@
-{# Formset em tabela com botão "adicionar linha". Variáveis: fs, titulo #}
+{# Formset em tabela com botão "adicionar". Variáveis: fs, titulo, descricao (opcional) #}
 <div class="card mb-4 formset" data-prefix="{{ fs.prefix }}">
   <div class="card-header d-flex justify-content-between align-items-center">
-    <strong>{{ titulo }}</strong>
-    <button type="button" class="btn btn-sm btn-outline-primary js-add-linha"><i class="bi bi-plus-lg"></i> Adicionar</button>
+    <div><h2 class="card-titulo">{{ titulo }}</h2>{% if descricao %}<p class="card-sub fw-normal">{{ descricao }}</p>{% endif %}</div>
+    <button type="button" class="btn btn-sm btn-light js-add-linha"><i class="bi bi-plus-lg"></i> Adicionar</button>
   </div>
-  <div class="card-body p-0">
-    {{ fs.management_form }}
-    {% if fs.non_form_errors %}<div class="alert alert-danger m-2">{{ fs.non_form_errors }}</div>{% endif %}
-    <div class="table-responsive">
-    <table class="table table-sm align-middle mb-0">
-      <thead class="table-light"><tr>
-        {% for campo in fs.empty_form.visible_fields %}{% if campo.name != 'DELETE' %}<th>{{ campo.label }}</th>{% endif %}{% endfor %}
-        <th class="text-center">Excluir</th>
-      </tr></thead>
-      <tbody class="js-linhas">
-      {% for f in fs %}
-        <tr>
-          {% for campo in f.visible_fields %}{% if campo.name != 'DELETE' %}
-            <td>{% if forloop.first %}{% for h in f.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ campo }}
-              {% for erro in campo.errors %}<div class="text-danger small">{{ erro }}</div>{% endfor %}</td>
-          {% endif %}{% endfor %}
-          <td class="text-center">{% if f.DELETE %}{{ f.DELETE }}{% endif %}</td>
-        </tr>
-        {% if f.non_field_errors %}<tr><td colspan="99" class="text-danger small">{{ f.non_field_errors }}</td></tr>{% endif %}
-      {% endfor %}
-      </tbody>
-    </table>
-    </div>
-    <template class="js-modelo">
+  {{ fs.management_form }}
+  {% if fs.non_form_errors %}<div class="alert alert-danger m-3"><i class="bi bi-x-circle-fill"></i><div>{{ fs.non_form_errors|join:" " }}</div></div>{% endif %}
+  <div class="table-responsive">
+  <table class="table tabela align-middle">
+    <thead><tr>
+      {% for campo in fs.empty_form.visible_fields %}{% if campo.name != 'DELETE' %}<th>{{ campo.label }}</th>{% endif %}{% endfor %}
+      <th class="text-center" style="width:70px">Excluir</th>
+    </tr></thead>
+    <tbody class="js-linhas">
+    {% for f in fs %}
       <tr>
-        {% for campo in fs.empty_form.visible_fields %}{% if campo.name != 'DELETE' %}
-          <td>{% if forloop.first %}{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ campo }}</td>
+        {% for campo in f.visible_fields %}{% if campo.name != 'DELETE' %}
+          <td>{% if forloop.first %}{% for h in f.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ campo }}
+            {% for erro in campo.errors %}<div class="erro-campo">{{ erro }}</div>{% endfor %}</td>
         {% endif %}{% endfor %}
-        <td class="text-center">{{ fs.empty_form.DELETE }}</td>
+        <td class="text-center">{% if f.DELETE %}{{ f.DELETE }}{% endif %}</td>
       </tr>
-    </template>
+      {% if f.non_field_errors %}<tr><td colspan="99" class="erro-campo">{{ f.non_field_errors|join:" " }}</td></tr>{% endif %}
+    {% endfor %}
+    </tbody>
+  </table>
   </div>
+  <template class="js-modelo">
+    <tr>
+      {% for campo in fs.empty_form.visible_fields %}{% if campo.name != 'DELETE' %}
+        <td>{% if forloop.first %}{% for h in fs.empty_form.hidden_fields %}{{ h }}{% endfor %}{% endif %}{{ campo }}</td>
+      {% endif %}{% endfor %}
+      <td class="text-center">{{ fs.empty_form.DELETE }}</td>
+    </tr>
+  </template>
 </div>

@@ -33,6 +33,12 @@ class _EquipeBase(ModalidadeMixin):
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "modalidade": self.modalidade}
 
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["voltar_url"] = reverse("equipes:lista", args=[self.evento.pk, self.modalidade.pk])
+        ctx["voltar_texto"] = f"Equipes · {self.modalidade}"
+        return ctx
+
     def get_success_url(self):
         return reverse("equipes:lista", args=[self.evento.pk, self.modalidade.pk])
 

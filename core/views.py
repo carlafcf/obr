@@ -2,7 +2,7 @@ from django.contrib import messages
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.shortcuts import render
-from django.urls import reverse_lazy
+from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, ListView, UpdateView
 
 from eventos.models import Evento
@@ -30,16 +30,17 @@ def administracao(request):
 
     if not request.user.eh_admin:
         raise PermissionDenied
-    return render(
-        request,
-        "core/administracao.html",
-        {
-            "n_usuarios": Usuario.objects.count(),
-            "n_formularios": FormularioEntrevista.objects.count(),
-            "n_regras": RegraNotaFinal.objects.count(),
-            "n_eventos": Evento.objects.count(),
-        },
-    )
+    itens = [
+        (reverse("core:usuarios"), "bi-people", "Usuários", Usuario.objects.count(),
+         "Organizadores, avaliadores e administradores"),
+        (reverse("entrevistas:lista"), "bi-ui-checks", "Formulários", FormularioEntrevista.objects.count(),
+         "Perguntas de entrevista por modalidade"),
+        (reverse("pontuacao:lista"), "bi-calculator", "Regras de nota", RegraNotaFinal.objects.count(),
+         "Como a nota final é composta"),
+        (reverse("eventos:lista"), "bi-calendar-event", "Eventos", Evento.objects.count(),
+         "Todos os eventos cadastrados"),
+    ]
+    return render(request, "core/administracao.html", {"itens": itens})
 
 
 class UsuarioLista(AdminRequeridoMixin, ListView):
@@ -58,7 +59,7 @@ class UsuarioCriar(AdminRequeridoMixin, CreateView):
     form_class = UsuarioCriarForm
     template_name = "core/form_generico.html"
     success_url = reverse_lazy("core:usuarios")
-    extra_context = {"titulo": "Novo usuário"}
+    extra_context = {"titulo": "Novo usuário", "voltar_url": reverse_lazy("core:usuarios"), "voltar_texto": "Usuários"}
 
     def form_valid(self, form):
         messages.success(self.request, "Usuário criado.")
@@ -70,7 +71,7 @@ class UsuarioEditar(AdminRequeridoMixin, UpdateView):
     form_class = UsuarioEditarForm
     template_name = "core/form_generico.html"
     success_url = reverse_lazy("core:usuarios")
-    extra_context = {"titulo": "Editar usuário"}
+    extra_context = {"titulo": "Editar usuário", "voltar_url": reverse_lazy("core:usuarios"), "voltar_texto": "Usuários"}
 
     def form_valid(self, form):
         messages.success(self.request, "Usuário atualizado.")

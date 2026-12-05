@@ -1,37 +1,57 @@
 {% extends "base.html" %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <h1>Olá, {{ user.first_name|default:user.username }}</h1>
+    <p class="sub">Aqui está um resumo do que está acontecendo.</p>
+  </div>
+  {% if user.eh_organizador %}<div class="acoes"><a href="{% url 'eventos:criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo evento</a></div>{% endif %}
+</div>
+{% endblock %}
 {% block conteudo %}
-<h1 class="h3 mb-4">Olá, {{ user.first_name|default:user.username }}!</h1>
 <div class="row g-4">
   {% if user.eh_organizador %}
   <div class="col-lg-7">
     <div class="card h-100">
       <div class="card-header d-flex justify-content-between align-items-center">
-        <strong><i class="bi bi-calendar-event"></i> Meus eventos</strong>
-        <a href="{% url 'eventos:criar' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Novo evento</a>
+        <h2 class="card-titulo">Meus eventos</h2>
+        <a href="{% url 'eventos:lista' %}" class="small fw-semibold">Ver todos</a>
       </div>
-      <ul class="list-group list-group-flush">
-        {% for e in eventos %}
-          <a class="list-group-item list-group-item-action" href="{% url 'eventos:detalhe' e.pk %}">
-            <strong>{{ e.nome }}</strong> <span class="text-muted">· {{ e.get_etapa_display }} · {{ e.uf }} · {{ e.ano }}</span>
-          </a>
-        {% empty %}
-          <li class="list-group-item text-muted">Nenhum evento ainda.</li>
-        {% endfor %}
-      </ul>
+      {% for e in eventos|slice:":6" %}
+        <a class="d-flex align-items-center gap-3 px-4 py-3 border-bottom text-reset item-lista" href="{% url 'eventos:detalhe' e.pk %}">
+          <div class="dia-data flex-shrink-0"><span class="mes">{{ e.data_inicio|date:"M" }}</span><span class="num">{{ e.data_inicio|date:"d" }}</span></div>
+          <div class="flex-grow-1 min-w-0">
+            <div class="fw-semibold text-truncate">{{ e.nome }}</div>
+            <div class="small text-muted">{{ e.modalidades.count }} modalidade{{ e.modalidades.count|pluralize }}{% if e.local %} · {{ e.local }}{% endif %}</div>
+          </div>
+          <i class="bi bi-chevron-right text-muted"></i>
+        </a>
+      {% empty %}
+        <div class="vazio-estado">
+          <div class="icone-suave"><i class="bi bi-calendar-plus"></i></div>
+          <h3>Nenhum evento ainda</h3>
+          <p class="small">Crie o primeiro evento para cadastrar modalidades e equipes.</p>
+          <a href="{% url 'eventos:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Novo evento</a>
+        </div>
+      {% endfor %}
     </div>
   </div>
   {% endif %}
   <div class="col-lg-5">
     <div class="card h-100">
-      <div class="card-header"><strong><i class="bi bi-chat-square-text"></i> Minhas salas de entrevista</strong></div>
-      <ul class="list-group list-group-flush">
-        {% for s in salas %}
-          <li class="list-group-item">{{ s.nome }} <span class="text-muted">· {{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</span></li>
-        {% empty %}
-          <li class="list-group-item text-muted">Você não está em nenhuma sala de entrevista.</li>
-        {% endfor %}
-      </ul>
-      <div class="card-footer small text-muted">O preenchimento dos formulários de entrevista chega na próxima fase.</div>
+      <div class="card-header"><h2 class="card-titulo">Minhas salas de entrevista</h2></div>
+      {% for s in salas %}
+        <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
+          <div class="icone-suave"><i class="bi bi-chat-square-text"></i></div>
+          <div><div class="fw-semibold">{{ s.nome }}</div><div class="small text-muted">{{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</div></div>
+        </div>
+      {% empty %}
+        <div class="vazio-estado">
+          <div class="icone-suave"><i class="bi bi-chat-square-text"></i></div>
+          <h3>Nenhuma sala</h3>
+          <p class="small mb-0">Quando você for designado(a) para uma sala de entrevista, ela aparece aqui.</p>
+        </div>
+      {% endfor %}
     </div>
   </div>
 </div>
