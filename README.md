@@ -19,6 +19,25 @@ Acesse http://127.0.0.1:8000. Com os dados de exemplo, os usuários são `admin`
 
 Testes: `python manage.py test tests`
 
+## Deploy na Vercel
+
+1. Na Vercel: **Add New → Project** e importe este repositório.
+2. Em **Storage**, crie um banco **Neon (Postgres)** e conecte ao projeto (ele cria `DATABASE_URL`/`POSTGRES_URL`).
+3. Em **Settings → Environment Variables**, cadastre:
+
+| Variável | Valor |
+|---|---|
+| `DJANGO_SECRET_KEY` | uma chave longa e aleatória |
+| `DJANGO_ALLOWED_HOSTS` | domínios extras, separados por vírgula (os `*.vercel.app` já são aceitos) |
+| `DJANGO_ADMIN_USUARIO` | usuário do primeiro administrador |
+| `DJANGO_ADMIN_SENHA` | senha do primeiro administrador |
+| `DJANGO_ADMIN_EMAIL` | (opcional) e-mail do administrador |
+
+4. Faça o deploy (**Deployments → Redeploy**). A cada deploy, o build roda `migrate` e `criar_admin`
+   (definidos em `pyproject.toml`, seção `[tool.vercel.scripts]`). A Vercel roda `collectstatic` sozinha.
+
+Gerar uma chave: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
+
 ## Perfis
 
 | Perfil | O que faz |

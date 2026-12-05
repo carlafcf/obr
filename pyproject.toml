@@ -1,0 +1,17 @@
+[project]
+name = "obr-pratica"
+version = "0.1.0"
+description = "Sistema da Modalidade Prática da Olimpíada Brasileira de Robótica"
+requires-python = ">=3.12"
+dependencies = [
+    "Django>=5.2,<5.3",
+    "openpyxl>=3.1,<4",
+    "whitenoise>=6.7,<7",
+    "dj-database-url>=2.2,<4",
+    "psycopg[binary]>=3.2,<4",
+]
+
+# Vercel: roda depois de instalar as dependências, a cada deploy.
+# Aplica as migrações no banco e cria o administrador inicial (se as variáveis existirem).
+[tool.vercel.scripts]
+build = "python manage.py migrate --noinput && python manage.py criar_admin"
