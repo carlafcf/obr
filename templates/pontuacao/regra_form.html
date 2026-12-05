@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1 class="h3 mb-2">{% if object %}Editar regra de nota final{% else %}Nova regra de nota final{% endif %}</h1>
+<p class="text-muted">Nota final = soma de (peso × valor agregado) de cada componente. Ex.: Resgate = 1 × soma das 2 melhores rodadas;
+  Artística = 0,7 × apresentação + 0,3 × entrevista. Se a entrevista não for componente, ela fica como avaliação à parte.</p>
+<form method="post">{% csrf_token %}
+  <div class="card card-body mb-4">{% include "core/_campos.html" with colunas=4 %}</div>
+  {% include "core/_formset.html" with fs=formsets.componentes titulo="Componentes da nota" %}
+  {% include "core/_formset.html" with fs=formsets.desempates titulo="Critérios de desempate (em ordem)" %}
+  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+  <a href="{% url 'pontuacao:lista' %}" class="btn btn-link">Cancelar</a>
+</form>
+{% endblock %}

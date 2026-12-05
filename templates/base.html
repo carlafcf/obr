@@ -1,0 +1,50 @@
+{% load static %}<!doctype html>
+<html lang="pt-br">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block titulo %}OBR – Modalidade Prática{% endblock %}</title>
+  <link href="{% static 'vendor/bootstrap/bootstrap.min.css' %}" rel="stylesheet">
+  <link href="{% static 'vendor/bootstrap-icons/bootstrap-icons.min.css' %}" rel="stylesheet">
+  <link href="{% static 'css/obr.css' %}" rel="stylesheet">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-obr">
+  <div class="container-fluid">
+    <a class="navbar-brand fw-semibold" href="{% url 'core:inicio' %}"><i class="bi bi-robot"></i> OBR Prática</a>
+    {% if user.is_authenticated %}
+    <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#menu"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="menu">
+      <ul class="navbar-nav me-auto">
+        <li class="nav-item"><a class="nav-link" href="{% url 'core:inicio' %}">Início</a></li>
+        {% if user.eh_organizador %}<li class="nav-item"><a class="nav-link" href="{% url 'eventos:lista' %}">Eventos</a></li>{% endif %}
+        {% if user.eh_admin %}
+        <li class="nav-item dropdown">
+          <a class="nav-link dropdown-toggle" href="#" data-bs-toggle="dropdown">Administração</a>
+          <ul class="dropdown-menu">
+            <li><a class="dropdown-item" href="{% url 'core:administracao' %}">Painel</a></li>
+            <li><a class="dropdown-item" href="{% url 'core:usuarios' %}">Usuários</a></li>
+            <li><a class="dropdown-item" href="{% url 'entrevistas:lista' %}">Formulários de entrevista</a></li>
+            <li><a class="dropdown-item" href="{% url 'pontuacao:lista' %}">Regras de nota final</a></li>
+          </ul>
+        </li>
+        {% endif %}
+      </ul>
+      <span class="navbar-text me-3"><i class="bi bi-person-circle"></i> {{ user }} <small class="opacity-75">({{ user.get_papel_display }})</small></span>
+      <form method="post" action="{% url 'logout' %}">{% csrf_token %}<button class="btn btn-sm btn-outline-light">Sair</button></form>
+    </div>
+    {% endif %}
+  </div>
+</nav>
+<main class="container-fluid py-4 px-lg-5">
+  {% block migalhas %}{% endblock %}
+  {% for m in messages %}
+    <div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %} alert-dismissible fade show">{{ m }}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+  {% endfor %}
+  {% block conteudo %}{% endblock %}
+</main>
+<script src="{% static 'vendor/bootstrap/bootstrap.bundle.min.js' %}"></script>
+<script src="{% static 'js/formset.js' %}"></script>
+{% block scripts %}{% endblock %}
+</body>
+</html>

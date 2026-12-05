@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1 class="h3 mb-4">{% if object %}Editar formulário{% else %}Novo formulário de entrevista{% endif %}</h1>
+<form method="post">{% csrf_token %}
+  <div class="card card-body mb-4">{% include "core/_campos.html" with colunas=4 %}</div>
+  {% include "core/_formset.html" with fs=formsets.perguntas titulo="Perguntas" %}
+  <p class="small text-muted">Pontuação de cada pergunta = valor da resposta × peso. “Escala”: o avaliador dá uma nota entre o mínimo e o máximo.
+    “Sim/Não”: Sim vale 1. “Múltipla escolha”: informe as opções como <code>texto|pontos</code>, uma por linha.</p>
+  <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+  <a href="{% url 'entrevistas:lista' %}" class="btn btn-link">Cancelar</a>
+</form>
+{% endblock %}

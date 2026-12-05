@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<p class="mb-1"><a href="{% url 'equipes:lista' evento.pk modalidade.pk %}">&larr; Equipes – {{ modalidade }}</a></p>
+<h1 class="h3 mb-4">Importar equipes – {{ modalidade }}</h1>
+
+{% if form %}
+<div class="col-lg-7">
+  <div class="card card-body">
+    <p>Envie uma planilha <strong>.xlsx</strong> com uma equipe por linha. Colunas reconhecidas:
+      <em>Equipe</em> (obrigatória), <em>Escola, Cidade, UF, Técnico, E-mail, Integrantes</em>.</p>
+    <p><a href="{% url 'equipes:modelo' evento.pk modalidade.pk %}"><i class="bi bi-download"></i> Baixar planilha modelo</a></p>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      {% include "core/_campos.html" with colunas=12 %}
+      <button class="btn btn-primary mt-3"><i class="bi bi-eye"></i> Pré-visualizar</button>
+    </form>
+  </div>
+</div>
+{% else %}
+  {% if erros %}<div class="alert alert-warning"><strong>Linhas ignoradas:</strong><ul class="mb-0">{% for e in erros %}<li>{{ e }}</li>{% endfor %}</ul></div>{% endif %}
+  {% if analise.conflitos %}<div class="alert alert-danger"><strong>Equipes que já estão em outra modalidade deste evento (serão ignoradas):</strong>
+    <ul class="mb-0">{% for l in analise.conflitos %}<li>Linha {{ l.linha }}: {{ l.nome }} — já em {{ l.outra }}</li>{% endfor %}</ul></div>{% endif %}
+
+  <div class="row g-4">
+    <div class="col-lg-6">
+      <div class="card"><div class="card-header"><strong>Novas</strong> <span class="badge text-bg-success">{{ analise.novas|length }}</span></div>
+        <ul class="list-group list-group-flush small">{% for l in analise.novas %}<li class="list-group-item">{{ l.nome }} <span class="text-muted">· {{ l.escola }} {{ l.cidade }}</span></li>{% empty %}<li class="list-group-item text-muted">Nenhuma</li>{% endfor %}</ul></div>
+    </div>
+    <div class="col-lg-6">
+      <div class="card mb-3"><div class="card-header"><strong>Já cadastradas</strong> <span class="badge text-bg-info">{{ analise.atualizar|length }}</span></div>
+        <ul class="list-group list-group-flush small">{% for l in analise.atualizar %}<li class="list-group-item">{{ l.nome }}</li>{% empty %}<li class="list-group-item text-muted">Nenhuma</li>{% endfor %}</ul></div>
+      {% if analise.ausentes %}
+      <div class="card"><div class="card-header"><strong>Cadastradas, mas fora da planilha</strong> <span class="badge text-bg-warning">{{ analise.ausentes|length }}</span></div>
+        <ul class="list-group list-group-flush small">{% for e in analise.ausentes %}<li class="list-group-item">{{ e.nome }}</li>{% endfor %}</ul></div>
+      {% endif %}
+    </div>
+  </div>
+  <form method="post" class="card card-body mt-4">{% csrf_token %}
+    {% include "core/_campos.html" with form=confirmar_form %}
+    <div class="mt-3">
+      <button name="confirmar" value="1" class="btn btn-success"><i class="bi bi-check-lg"></i> Confirmar importação</button>
+      <a href="{% url 'equipes:importar' evento.pk modalidade.pk %}" class="btn btn-link">Enviar outra planilha</a>
+    </div>
+  </form>
+{% endif %}
+{% endblock %}

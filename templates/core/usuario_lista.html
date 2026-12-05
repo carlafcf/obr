@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="h3 mb-0">Usuários</h1>
+  <a href="{% url 'core:usuario_criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo usuário</a>
+</div>
+<div class="btn-group mb-3">
+  <a href="?" class="btn btn-sm btn-outline-secondary {% if not request.GET.papel %}active{% endif %}">Todos</a>
+  <a href="?papel=admin" class="btn btn-sm btn-outline-secondary {% if request.GET.papel == 'admin' %}active{% endif %}">Administradores</a>
+  <a href="?papel=organizador" class="btn btn-sm btn-outline-secondary {% if request.GET.papel == 'organizador' %}active{% endif %}">Organizadores</a>
+  <a href="?papel=avaliador" class="btn btn-sm btn-outline-secondary {% if request.GET.papel == 'avaliador' %}active{% endif %}">Avaliadores</a>
+</div>
+<table class="table table-hover bg-white">
+  <thead><tr><th>Nome</th><th>Usuário</th><th>E-mail</th><th>Papel</th><th>Ativo</th></tr></thead>
+  <tbody>
+  {% for u in object_list %}
+    <tr><td><a href="{% url 'core:usuario_editar' u.pk %}">{{ u.get_full_name|default:"—" }}</a></td><td>{{ u.username }}</td><td>{{ u.email }}</td>
+      <td>{{ u.get_papel_display }}</td><td>{% if u.is_active %}<i class="bi bi-check-circle text-success"></i>{% else %}<i class="bi bi-x-circle text-danger"></i>{% endif %}</td></tr>
+  {% endfor %}
+  </tbody>
+</table>
+{% endblock %}

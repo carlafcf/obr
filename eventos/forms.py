@@ -1,0 +1,97 @@
+from django import forms
+from django.db.models import Q
+
+from core.forms import BootstrapMixin, FormBase
+from core.models import Usuario
+from entrevistas.models import FormularioEntrevista
+from pontuacao.models import RegraNotaFinal
+
+from .models import Arena, Evento, ModalidadeEvento, SalaEntrevista
+
+
+class EventoForm(FormBase):
+    class Meta:
+        model = Evento
+        fields = ["nome", "ano", "etapa", "uf", "cidade", "local", "organizadores", "publicado"]
+
+    def __init__(self, *args, usuario=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["organizadores"].queryset = Usuario.objects.filter(
+            papel__in=[Usuario.Papel.ORGANIZADOR, Usuario.Papel.ADMIN], is_active=True
+        )
+        self.fields["organizadores"].widget.attrs["size"] = 6
+        if usuario is not None and not usuario.eh_admin:
+            # Organizadores não alteram a lista de organizadores.
+            del self.fields["organizadores"]
+
+
+class ModalidadeEventoForm(FormBase):
+    class Meta:
+        model = ModalidadeEvento
+        exclude = ["evento"]
+        widgets = {
+            "data": forms.DateInput(attrs={"type": "date"}, format="%Y-%m-%d"),
+            "hora_inicio": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "hora_fim": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "pausa_inicio": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+            "pausa_fim": forms.TimeInput(attrs={"type": "time"}, format="%H:%M"),
+        }
+
+    def __init__(self, *args, evento=None, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.evento = evento
+        if evento is not None:
+            self.instance.evento = evento
+        self.fields["formulario"].queryset = FormularioEntrevista.objects.filter(ativo=True)
+        self.fields["regra"].queryset = RegraNotaFinal.objects.filter(ativo=True)
+        self.fields["formulario"].help_text = "Em branco: o sistema escolhe o formulário ativo mais recente."
+        self.fields["regra"].help_text = "Em branco: o sistema escolhe a regra ativa mais recente."
+
+    def clean(self):
+        dados = super().clean()
+        modalidade, nivel = dados.get("modalidade"), dados.get("nivel")
+        if self.evento and modalidade and nivel is not None:
+            repetida = self.evento.modalidades.filter(modalidade=modalidade, nivel=nivel).exclude(pk=self.instance.pk)
+            if repetida.exists():
+                raise forms.ValidationError("Esta modalidade/nível já existe neste evento.")
+        return dados
+
+    def save(self, commit=True):
+        m = super().save(commit=False)
+        filtro_nivel = Q(nivel=m.nivel) | Q(nivel__isnull=True)
+        if not m.formulario_id:
+            m.formulario = (
+                FormularioEntrevista.objects.filter(filtro_nivel, ativo=True, modalidade=m.modalidade)
+                .order_by("-ano", "nivel")
+                .first()
+            )
+        if not m.regra_id:
+            m.regra = (
+                RegraNotaFinal.objects.filter(filtro_nivel, ativo=True, modalidade=m.modalidade)
+                .order_by("-ano", "nivel")
+                .first()
+            )
+        if commit:
+            m.save()
+        return m
+
+
+class ArenaForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = Arena
+        fields = ["nome"]
+
+
+class SalaForm(BootstrapMixin, forms.ModelForm):
+    class Meta:
+        model = SalaEntrevista
+        fields = ["nome", "avaliadores"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.fields["avaliadores"].queryset = Usuario.objects.filter(is_active=True)
+        self.fields["avaliadores"].widget.attrs["size"] = 4
+
+
+ArenaFormSet = forms.inlineformset_factory(ModalidadeEvento, Arena, form=ArenaForm, extra=2, can_delete=True)
+SalaFormSet = forms.inlineformset_factory(ModalidadeEvento, SalaEntrevista, form=SalaForm, extra=1, can_delete=True)

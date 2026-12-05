@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+{% block conteudo %}
+<h1 class="h3 mb-4">Olá, {{ user.first_name|default:user.username }}!</h1>
+<div class="row g-4">
+  {% if user.eh_organizador %}
+  <div class="col-lg-7">
+    <div class="card h-100">
+      <div class="card-header d-flex justify-content-between align-items-center">
+        <strong><i class="bi bi-calendar-event"></i> Meus eventos</strong>
+        <a href="{% url 'eventos:criar' %}" class="btn btn-sm btn-primary"><i class="bi bi-plus-lg"></i> Novo evento</a>
+      </div>
+      <ul class="list-group list-group-flush">
+        {% for e in eventos %}
+          <a class="list-group-item list-group-item-action" href="{% url 'eventos:detalhe' e.pk %}">
+            <strong>{{ e.nome }}</strong> <span class="text-muted">· {{ e.get_etapa_display }} · {{ e.uf }} · {{ e.ano }}</span>
+          </a>
+        {% empty %}
+          <li class="list-group-item text-muted">Nenhum evento ainda.</li>
+        {% endfor %}
+      </ul>
+    </div>
+  </div>
+  {% endif %}
+  <div class="col-lg-5">
+    <div class="card h-100">
+      <div class="card-header"><strong><i class="bi bi-chat-square-text"></i> Minhas salas de entrevista</strong></div>
+      <ul class="list-group list-group-flush">
+        {% for s in salas %}
+          <li class="list-group-item">{{ s.nome }} <span class="text-muted">· {{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</span></li>
+        {% empty %}
+          <li class="list-group-item text-muted">Você não está em nenhuma sala de entrevista.</li>
+        {% endfor %}
+      </ul>
+      <div class="card-footer small text-muted">O preenchimento dos formulários de entrevista chega na próxima fase.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

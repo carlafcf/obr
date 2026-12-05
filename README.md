@@ -1,0 +1,65 @@
+# OBR – Modalidade Prática
+
+Sistema para organizar as etapas estaduais e regionais da Modalidade Prática da Olimpíada Brasileira de Robótica:
+eventos, equipes, cronogramas de rodadas e entrevistas, formulários de entrevista, pontuação e resultados.
+
+## Como rodar (desenvolvimento)
+
+```bash
+python -m venv .venv
+source .venv/bin/activate        # Windows: .venv\Scripts\activate
+pip install -r requirements.txt
+python manage.py migrate
+python manage.py popular_demo    # opcional: dados de exemplo
+python manage.py runserver
+```
+
+Acesse http://127.0.0.1:8000. Com os dados de exemplo, os usuários são `admin`, `organizador` e
+`avaliador1`…`avaliador8`, todos com a senha `obr12345`.
+
+Testes: `python manage.py test tests`
+
+## Perfis
+
+| Perfil | O que faz |
+|---|---|
+| Administrador do sistema | Menu **Administração**: usuários, formulários de entrevista (perguntas) e regras de nota final. |
+| Organizador | Cria eventos, modalidades, arenas e salas, importa equipes e gera os cronogramas. |
+| Avaliador | Vinculado a salas de entrevista (avaliadores fixos por sala). Preenche entrevistas e pontuações (próximas fases). |
+
+O Django Admin continua disponível em `/django-admin/` para manutenção.
+
+## Estrutura
+
+```
+config/        configurações do Django
+core/          usuários, papéis, área de Administração, componentes comuns
+eventos/       Evento, ModalidadeEvento (dia/horário/parâmetros), arenas/palcos, salas de entrevista
+equipes/       equipes + importação de planilha .xlsx (com pré-visualização)
+cronograma/    gerador de cronograma, validação de conflitos, ajuste manual, exportação Excel
+entrevistas/   formulários de entrevista e perguntas (cadastrados pelo admin)
+pontuacao/     regras de nota final (componentes, pesos, agregação, desempate)
+templates/     telas (Bootstrap 5, servido localmente – funciona sem internet externa)
+tests/         testes automatizados
+```
+
+## Conceitos principais
+
+- **Modalidades por dia**: ao cadastrar as modalidades, a página do evento agrupa por dia e indica quais
+  acontecem ao mesmo tempo. Arenas, salas e avaliadores são exclusivos de cada modalidade.
+- **Cronograma**: algoritmo guloso. Primeiro agenda as N rodadas de cada equipe respeitando o intervalo mínimo,
+  depois encaixa a entrevista sem conflitar com as rodadas (respeitando a folga). Pula a pausa de almoço.
+  Após gerar, é possível ajustar horários manualmente; o sistema reavalia os conflitos.
+- **Regra de nota final** (configurável pelo admin):
+  `nota final = Σ peso × agregação(fonte)`, com fontes *rodadas*, *apresentação* e *entrevista*, agregações
+  *soma/média de todas*, *soma/média das N melhores* ou *melhor nota*, e critérios de desempate em ordem.
+  - Resgate (atual): somente rodadas; a entrevista é avaliada à parte.
+  - Artística (atual): apresentação + entrevista, com pesos.
+
+## Roadmap
+
+- [x] **Fase 1** – usuários/papéis, Administração, eventos e modalidades, importação de equipes, cronogramas
+- [ ] **Fase 2** – preenchimento das entrevistas pelo avaliador, resultados de entrevista para o organizador
+- [ ] **Fase 3** – fichas de pontuação do resgate e da artística, cálculo da nota final e ranking
+- [ ] **Fase 4** – site público de resultados, envio dos resultados de entrevista às equipes
+- [ ] **Fase 5** – modo offline para avaliadores, otimização avançada do cronograma

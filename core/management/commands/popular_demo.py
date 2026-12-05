@@ -1,0 +1,128 @@
+"""Cria dados de demonstração: usuários, regras, formulário, um evento com equipes e cronogramas.
+
+Uso: python manage.py popular_demo
+"""
+import datetime
+
+from django.core.management.base import BaseCommand
+from django.db import transaction
+
+from core.choices import Modalidade
+from core.models import Usuario
+from cronograma.gerador import gerar_cronograma
+from entrevistas.models import FormularioEntrevista, Pergunta
+from equipes.models import Equipe
+from eventos.models import Arena, Evento, ModalidadeEvento, SalaEntrevista
+from pontuacao.models import ComponenteNota, CriterioDesempate, RegraNotaFinal
+
+SENHA = "obr12345"
+
+
+class Command(BaseCommand):
+    help = "Cria dados de demonstração (não use em produção)."
+
+    @transaction.atomic
+    def handle(self, *args, **opts):
+        ano = datetime.date.today().year
+
+        def usuario(username, nome, papel, **extra):
+            u, criado = Usuario.objects.get_or_create(
+                username=username, defaults={"first_name": nome, "papel": papel, **extra}
+            )
+            if criado:
+                u.set_password(SENHA)
+                u.save()
+            return u
+
+        usuario("admin", "Admin", Usuario.Papel.ADMIN, is_staff=True, is_superuser=True)
+        org = usuario("organizador", "Organizadora", Usuario.Papel.ORGANIZADOR)
+        avaliadores = [usuario(f"avaliador{i}", f"Avaliador {i}", Usuario.Papel.AVALIADOR) for i in range(1, 9)]
+
+        # Regras de nota final (valores de exemplo — ajuste na Administração).
+        resgate, criada = RegraNotaFinal.objects.get_or_create(
+            nome="Resgate – padrão", modalidade=Modalidade.RESGATE, ano=ano,
+            defaults={"descricao": "Exemplo: soma das 2 melhores de 3 rodadas. Entrevista à parte."},
+        )
+        if criada:
+            ComponenteNota.objects.create(
+                regra=resgate, fonte=ComponenteNota.Fonte.RODADAS,
+                agregacao=ComponenteNota.Agregacao.SOMA_MELHORES, n_melhores=2, peso=1,
+            )
+            CriterioDesempate.objects.create(regra=resgate, ordem=1, tipo=CriterioDesempate.Tipo.MAIOR_RODADA)
+            CriterioDesempate.objects.create(regra=resgate, ordem=2, tipo=CriterioDesempate.Tipo.MENOR_TEMPO)
+        artistica, criada = RegraNotaFinal.objects.get_or_create(
+            nome="Artística – padrão", modalidade=Modalidade.ARTISTICA, ano=ano,
+            defaults={"descricao": "Exemplo: 70% apresentação + 30% entrevista, ambas em escala 0–100."},
+        )
+        if criada:
+            ComponenteNota.objects.create(
+                regra=artistica, ordem=1, fonte=ComponenteNota.Fonte.APRESENTACAO,
+                agregacao=ComponenteNota.Agregacao.MEDIA_TODAS, peso="0.7", normalizar_100=True,
+            )
+            ComponenteNota.objects.create(
+                regra=artistica, ordem=2, fonte=ComponenteNota.Fonte.ENTREVISTA,
+                agregacao=ComponenteNota.Agregacao.MEDIA_TODAS, peso="0.3", normalizar_100=True,
+            )
+            CriterioDesempate.objects.create(
+                regra=artistica, ordem=1, tipo=CriterioDesempate.Tipo.MAIOR_APRESENTACAO
+            )
+
+        # Formulários de entrevista de exemplo.
+        for modalidade in Modalidade:
+            form, criado = FormularioEntrevista.objects.get_or_create(
+                nome=f"Entrevista {modalidade.label}", modalidade=modalidade, ano=ano
+            )
+            if criado:
+                perguntas = [
+                    "A equipe explicou com clareza a estratégia de programação?",
+                    "Todos os integrantes participaram da construção do robô?",
+                    "A equipe documentou o processo (diário de bordo, fotos, versões)?",
+                ]
+                for i, texto in enumerate(perguntas, start=1):
+                    Pergunta.objects.create(formulario=form, ordem=i, texto=texto, escala_max=10)
+                Pergunta.objects.create(
+                    formulario=form, ordem=len(perguntas) + 1, texto="Observações do avaliador",
+                    tipo=Pergunta.Tipo.TEXTO, obrigatoria=False,
+                )
+
+        # Evento de exemplo.
+        evento, criado = Evento.objects.get_or_create(
+            nome="OBR Estadual – Demonstração", ano=ano,
+            defaults={"etapa": Evento.Etapa.ESTADUAL, "uf": "PB", "cidade": "Campina Grande", "local": "Ginásio"},
+        )
+        evento.organizadores.add(org)
+        if criado:
+            dia = datetime.date.today() + datetime.timedelta(days=30)
+            config = [
+                (Modalidade.RESGATE, 1, dia, 24, 3),
+                (Modalidade.RESGATE, 2, dia, 14, 2),
+                (Modalidade.ARTISTICA, 1, dia + datetime.timedelta(days=1), 12, 1),
+            ]
+            idx_av = 0
+            for modalidade, nivel, data, n_equipes, n_arenas in config:
+                artistica_ = modalidade == Modalidade.ARTISTICA
+                m = ModalidadeEvento(
+                    evento=evento, modalidade=modalidade, nivel=nivel, data=data,
+                    hora_inicio=datetime.time(8), hora_fim=datetime.time(17),
+                    pausa_inicio=datetime.time(12), pausa_fim=datetime.time(13),
+                    num_rodadas=1 if artistica_ else 3, duracao_rodada_min=15 if artistica_ else 8,
+                    formulario=FormularioEntrevista.objects.get(modalidade=modalidade, ano=ano, nome__startswith="Entrevista"),
+                    regra=artistica if artistica_ else resgate,
+                )
+                m.save()
+                for a in range(1, n_arenas + 1):
+                    Arena.objects.create(modalidade_evento=m, nome=f"{m.nome_arena} {a}")
+                for s in range(1, 3):
+                    sala = SalaEntrevista.objects.create(modalidade_evento=m, nome=f"Sala {m} – {s}")
+                    sala.avaliadores.add(*avaliadores[idx_av % 8 : idx_av % 8 + 2])
+                    idx_av += 2
+                for e in range(1, n_equipes + 1):
+                    Equipe.objects.create(
+                        modalidade_evento=m, nome=f"{'Arte' if artistica_ else 'Resgate'}Bot N{nivel}-{e:02d}",
+                        escola=f"Escola {e % 7 + 1}", cidade="Campina Grande", uf="PB",
+                    )
+                gerar_cronograma(m)
+
+        self.stdout.write(self.style.SUCCESS(
+            f"Pronto! Usuários: admin, organizador, avaliador1..8 — senha: {SENHA}"
+        ))
