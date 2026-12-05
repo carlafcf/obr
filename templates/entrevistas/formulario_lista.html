@@ -7,30 +7,24 @@
 </div>
 {% endblock %}
 {% block conteudo %}
-<form method="get" class="filtros" id="filtros">
-  <div class="busca"><i class="bi bi-search"></i><input type="search" name="q" value="{{ filtros.q }}" placeholder="Buscar pelo nome…" class="form-control" autocomplete="off"></div>
-  <select name="ano" class="form-select"><option value="">Todos os anos</option>{% for a in anos %}<option value="{{ a }}" {% if filtros.ano == a|stringformat:"s" %}selected{% endif %}>{{ a }}</option>{% endfor %}</select>
-  <select name="modalidade" class="form-select"><option value="">Todas as modalidades</option>{% for v, r in modalidades %}<option value="{{ v }}" {% if filtros.modalidade == v %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
-  <select name="nivel" class="form-select"><option value="">Todos os níveis</option>{% for v, r in niveis %}<option value="{{ v }}" {% if filtros.nivel == v|stringformat:"s" %}selected{% endif %}>{{ r }}</option>{% endfor %}</select>
-  <select name="situacao" class="form-select"><option value="">Ativos e inativos</option><option value="ativo" {% if filtros.situacao == 'ativo' %}selected{% endif %}>Somente ativos</option><option value="inativo" {% if filtros.situacao == 'inativo' %}selected{% endif %}>Somente inativos</option></select>
-  {% if filtrando %}<a href="?" class="btn btn-link px-2"><i class="bi bi-x-lg"></i> Limpar</a>{% endif %}
-</form>
+{% include "core/_filtros_lista.html" %}
 
 <div class="card">
   {% if object_list %}
-  <div class="table-responsive"><table class="table tabela">
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
     <thead><tr><th>Nome</th><th>Ano</th><th>Modalidade</th><th>Níveis</th><th class="text-end">Perguntas</th><th class="text-end">Pontos máx.</th><th>Situação</th><th></th></tr></thead>
     <tbody>
     {% for f in object_list %}
-      <tr class="linha-clicavel" data-href="{% url 'entrevistas:editar' f.pk %}">
-        <td><a class="principal" href="{% url 'entrevistas:editar' f.pk %}">{{ f.nome }}</a>{% if f.descricao %}<div class="small text-muted text-truncate" style="max-width:360px">{{ f.descricao }}</div>{% endif %}</td>
-        <td class="fw-semibold">{{ f.ano }}</td>
-        <td><span class="chip {% if f.modalidade == 'artistica' %}chip-rosa{% else %}chip-primario{% endif %}">{{ f.get_modalidade_display }}</span></td>
-        <td>{% for n in f.niveis %}<span class="chip me-1">N{{ n }}</span>{% endfor %}</td>
-        <td class="text-end">{{ f.perguntas.all|length }}</td>
-        <td class="text-end">{{ f.pontuacao_maxima|floatformat:2 }}</td>
-        <td>{% if f.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativo</span>{% else %}<span class="chip"><span class="ponto"></span> Inativo</span>{% endif %}</td>
-        <td class="text-end text-nowrap acoes-linha">
+      <tr class="linha-clicavel {% if not f.ativo %}inativo{% endif %}" data-href="{% url 'entrevistas:editar' f.pk %}">
+        <td class="cel-principal"><a class="principal" href="{% url 'entrevistas:editar' f.pk %}">{{ f.nome }}</a>{% if f.descricao %}<div class="small text-muted text-truncate descricao-linha">{{ f.descricao }}</div>{% endif %}</td>
+        <td class="fw-semibold" data-rotulo="Ano">{{ f.ano }}</td>
+        <td data-rotulo="Modalidade"><span class="chip {% if f.modalidade == 'artistica' %}chip-rosa{% else %}chip-primario{% endif %}">{{ f.get_modalidade_display }}</span></td>
+        <td data-rotulo="Níveis">{% for n in f.niveis %}<span class="chip me-1">N{{ n }}</span>{% endfor %}</td>
+        <td class="text-end" data-rotulo="Perguntas">{{ f.perguntas.all|length }}</td>
+        <td class="text-end" data-rotulo="Pontos máx.">{{ f.pontuacao_maxima|floatformat:2 }}</td>
+        <td data-rotulo="Situação">{% if f.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativo</span>{% else %}<span class="chip"><span class="ponto"></span> Inativo</span>{% endif %}</td>
+        <td class="text-end text-nowrap acoes-linha cel-acoes">
+          {% url 'entrevistas:alternar_ativo' f.pk as url_ativo %}{% include "core/_botao_ativo.html" with url=url_ativo ativo=f.ativo %}
           <button type="button" class="btn-icone d-inline-grid js-duplicar" title="Duplicar" data-url="{% url 'entrevistas:duplicar' f.pk %}" data-nome="{{ f.nome }}"><i class="bi bi-copy"></i></button>
           <a href="{% url 'entrevistas:editar' f.pk %}" class="btn-icone d-inline-grid" title="Editar"><i class="bi bi-pencil"></i></a>
           <a href="{% url 'entrevistas:excluir' f.pk %}" class="btn-icone btn-texto-perigo d-inline-grid" title="Excluir"><i class="bi bi-trash3"></i></a>
@@ -49,5 +43,5 @@
     <a href="{% url 'entrevistas:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Novo formulário</a></div>
   {% endif %}
 </div>
-{% include "entrevistas/_modal_duplicar.html" %}
+{% include "core/_modal_duplicar.html" with titulo="Duplicar formulário" texto="A cópia leva todas as perguntas. Depois você pode ajustar o que quiser." %}
 {% endblock %}

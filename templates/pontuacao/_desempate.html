@@ -1,0 +1,13 @@
+{# Cartão de um critério de desempate. Variáveis: f (form), novo (bool) #}
+<div class="item-card js-item {% if f.DELETE.value %}excluido{% endif %}" {% if novo %}data-novo="1"{% endif %}>
+  {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+  <span class="d-none">{{ f.DELETE }}</span>
+  <div class="item-linha">
+    <span class="alca" title="Arraste para mudar a ordem"><i class="bi bi-grip-vertical"></i></span>
+    <label class="pergunta-num" title="Digite a nova posição">{{ f.ordem }}</label>
+    <div class="item-campos"><label class="campo-mini campo-tipo"><span>Critério</span>{{ f.tipo }}</label></div>
+    <button type="button" class="btn-icone btn-texto-perigo js-excluir" title="Excluir critério"><i class="bi bi-trash3"></i></button>
+  </div>
+  {% if f.errors %}<div class="item-erros">{% for e in f.tipo.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}{% for e in f.non_field_errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="item-excluido"><i class="bi bi-trash3"></i> Este critério será excluído ao salvar. <button type="button" class="btn btn-sm btn-light js-desfazer">Desfazer</button></div>
+</div>

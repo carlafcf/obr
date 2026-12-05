@@ -1,24 +1,113 @@
 {% extends "base.html" %}
+{% load static %}
+{% block titulo %}{% if object %}{{ object.nome }}{% else %}Nova regra{% endif %} · OBR Prática{% endblock %}
 {% block cabecalho %}
 <div class="page-header">
   <div>
     <nav class="crumbs"><a href="{% url 'pontuacao:lista' %}">Regras de nota final</a></nav>
     <h1>{% if object %}{{ object.nome }}{% else %}Nova regra de nota final{% endif %}</h1>
-    <p class="sub">Nota final = soma de (peso × valor agregado) de cada componente. Se a entrevista não for componente, ela fica como avaliação à parte.</p>
+  </div>
+  <div class="acoes">
+    {% if object %}<button type="button" class="btn btn-light js-duplicar" data-url="{% url 'pontuacao:duplicar' object.pk %}" data-nome="{{ object.nome }}"><i class="bi bi-copy"></i> Duplicar</button>{% endif %}
+    <button type="submit" form="form-regra" class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
   </div>
 </div>
 {% endblock %}
 {% block conteudo %}
-<form method="post">{% csrf_token %}
-  <div class="card mb-4"><div class="secao-form">
-    <h2>Dados da regra</h2><p class="secao-desc">Nível em branco: vale para todos os níveis da modalidade.</p>
-    {% include "core/_campos.html" with colunas=4 %}
-  </div></div>
-  {% include "core/_formset.html" with fs=formsets.componentes titulo="Componentes da nota" descricao="Ex.: Resgate = 1 × soma das 2 melhores rodadas. Artística = 0,7 × apresentação + 0,3 × entrevista." %}
-  {% include "core/_formset.html" with fs=formsets.desempates titulo="Critérios de desempate" descricao="Aplicados na ordem informada." %}
-  <div class="d-flex justify-content-end gap-2">
-    <a href="{% url 'pontuacao:lista' %}" class="btn btn-light">Cancelar</a>
-    <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+{% with comp=formsets.componentes des=formsets.desempates %}
+<form method="post" id="form-regra">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+  <div class="card mb-4">
+    <div class="secao-form">
+      <div class="row g-3">
+        {% include "core/_campo.html" with campo=form.nome col=6 %}
+        {% include "core/_campo.html" with campo=form.modalidade col=3 %}
+        {% include "core/_campo.html" with campo=form.ano col=3 %}
+        <div class="col-md-6">
+          <label class="form-label">Níveis <span class="obrigatorio">*</span></label>
+          <div class="chips-escolha js-niveis">
+            {% for c in form.niveis %}<span data-nivel="{{ c.data.value }}">{{ c.tag }}<label for="{{ c.id_for_label }}">{{ c.choice_label }}</label></span>{% endfor %}
+          </div>
+          <div class="form-text js-dica-niveis">Escolha a modalidade para ver os níveis.</div>
+          {% for e in form.niveis.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+        </div>
+        <div class="col-md-6 d-flex align-items-end pb-2">{% include "core/_campo.html" with campo=form.ativo %}</div>
+        {% include "core/_campo.html" with campo=form.descricao col=12 %}
+      </div>
+    </div>
+  </div>
+
+  {# ---------------------------------------------------------- Componentes #}
+  <div class="secao-titulo">
+    <div>
+      <h2>Componentes da nota</h2>
+      <p class="text-muted small mb-0">Nota final = soma de (peso × notas juntadas) de cada componente.
+        Arraste <i class="bi bi-grip-vertical"></i> ou digite o número para mudar a ordem.</p>
+    </div>
+  </div>
+  <div class="formula-previa"><span class="rotulo"><i class="bi bi-calculator"></i> Nota final</span><span class="js-formula">—</span></div>
+  {{ comp.management_form }}
+  {% if comp.non_form_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ comp.non_form_errors|join:" " }}</div></div>{% endif %}
+  <div class="lista-itens" id="componentes" data-prefix="{{ comp.prefix }}" data-vazio="Nenhum componente ainda. Clique em “Adicionar componente”.">
+    {% for f in comp %}{% include "pontuacao/_componente.html" %}{% endfor %}
+  </div>
+  <button type="button" class="adicionar-grande js-add" data-lista="componentes"><i class="bi bi-plus-lg"></i> Adicionar componente</button>
+  <template id="modelo-componentes">{% include "pontuacao/_componente.html" with f=comp.empty_form novo=True %}</template>
+
+  {# ---------------------------------------------------------- Desempate #}
+  <div class="secao-titulo mt-5">
+    <div>
+      <h2>Critérios de desempate</h2>
+      <p class="text-muted small mb-0">Aplicados na ordem da lista. Arraste ou digite o número para mudar a ordem.</p>
+    </div>
+    <button type="button" class="btn btn-light btn-sm js-novo-tipo"><i class="bi bi-plus-lg"></i> Novo tipo de critério</button>
+  </div>
+  {{ des.management_form }}
+  {% if des.non_form_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ des.non_form_errors|join:" " }}</div></div>{% endif %}
+  <div class="lista-itens" id="desempates" data-prefix="{{ des.prefix }}" data-vazio="Nenhum critério ainda. Clique em “Adicionar critério”.">
+    {% for f in des %}{% include "pontuacao/_desempate.html" %}{% endfor %}
+  </div>
+  <button type="button" class="adicionar-grande js-add" data-lista="desempates"><i class="bi bi-plus-lg"></i> Adicionar critério</button>
+  <template id="modelo-desempates">{% include "pontuacao/_desempate.html" with f=des.empty_form novo=True %}</template>
+
+  <div class="barra-salvar">
+    <span><i class="bi bi-pencil-square"></i> Você tem alterações não salvas</span>
+    <div class="d-flex gap-2">
+      <a href="" class="btn btn-light btn-sm">Descartar</a>
+      <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> Salvar</button>
+    </div>
   </div>
 </form>
+{% endwith %}
+
+{# Modal: novo tipo de critério de desempate #}
+<div class="modal fade" id="modal-tipo" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <form class="modal-content" id="form-tipo" data-url="{% url 'pontuacao:tipo_desempate_criar' %}">
+      <div class="modal-body p-4">
+        <div class="icone-suave mb-3"><i class="bi bi-sort-numeric-down"></i></div>
+        <h2 class="h5 mb-1">Novo tipo de critério</h2>
+        <p class="text-muted small mb-3">Ele passa a aparecer em todas as regras das modalidades marcadas.</p>
+        <label class="form-label" for="tipo-nome">Nome do critério</label>
+        <input class="form-control" id="tipo-nome" name="nome" maxlength="120" required placeholder="Ex.: Menor número de intervenções">
+        <label class="form-label mt-3">Vale para</label>
+        <div class="chips-escolha">
+          <span><input type="checkbox" id="tipo-artistica" name="modalidades" value="artistica"><label for="tipo-artistica">Artística</label></span>
+          <span><input type="checkbox" id="tipo-resgate" name="modalidades" value="resgate"><label for="tipo-resgate">Resgate</label></span>
+        </div>
+        <div class="erro-campo js-erro-tipo"></div>
+      </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
+        <button class="btn btn-primary"><i class="bi bi-plus-lg"></i> Criar e adicionar</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% include "core/_modal_duplicar.html" with titulo="Duplicar regra" texto="A cópia leva os componentes da nota e os critérios de desempate." %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/sortable/Sortable.min.js' %}"></script>
+<script src="{% static 'js/editor_itens.js' %}"></script>
+<script src="{% static 'js/regra.js' %}"></script>
 {% endblock %}

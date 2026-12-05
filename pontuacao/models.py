@@ -1,6 +1,6 @@
-from django.db import models
+from django.db import models, transaction
 
-from core.choices import NIVEL_CHOICES, Modalidade
+from core.choices import NIVEIS_POR_MODALIDADE, Modalidade
 
 
 class RegraNotaFinal(models.Model):
@@ -16,9 +16,7 @@ class RegraNotaFinal(models.Model):
 
     nome = models.CharField(max_length=150)
     modalidade = models.CharField(max_length=20, choices=Modalidade.choices)
-    nivel = models.PositiveSmallIntegerField(
-        "nível", choices=NIVEL_CHOICES, null=True, blank=True, help_text="Deixe em branco para valer para todos os níveis."
-    )
+    niveis = models.JSONField("níveis", default=list, help_text="Níveis em que a regra vale.")
     ano = models.PositiveSmallIntegerField()
     descricao = models.TextField("descrição", blank=True)
     ativo = models.BooleanField(default=True)
@@ -26,11 +24,17 @@ class RegraNotaFinal(models.Model):
     class Meta:
         verbose_name = "regra de nota final"
         verbose_name_plural = "regras de nota final"
-        ordering = ["-ano", "modalidade", "nivel"]
+        ordering = ["-ano", "modalidade", "nome"]
 
     def __str__(self):
-        nivel = f"N{self.nivel}" if self.nivel is not None else "todos os níveis"
-        return f"{self.nome} ({self.get_modalidade_display()} · {nivel} · {self.ano})"
+        return f"{self.nome} ({self.get_modalidade_display()} · {self.niveis_display} · {self.ano})"
+
+    @property
+    def niveis_display(self):
+        return ", ".join(f"N{n}" for n in sorted(self.niveis)) or "sem nível"
+
+    def vale_para(self, nivel):
+        return nivel in self.niveis
 
     @property
     def entrevista_compoe_nota(self):
@@ -40,12 +44,34 @@ class RegraNotaFinal(models.Model):
         partes = [c.descricao() for c in self.componentes.all()]
         return " + ".join(partes) or "(sem componentes)"
 
+    @transaction.atomic
+    def duplicar(self, nome):
+        """Cria uma cópia da regra, com componentes e critérios de desempate."""
+        componentes, desempates = list(self.componentes.all()), list(self.desempates.all())
+        copia = RegraNotaFinal.objects.get(pk=self.pk)
+        copia.pk = None
+        copia.nome = nome
+        copia.save()
+        for item in componentes + desempates:
+            item.pk = None
+            item.regra = copia
+        ComponenteNota.objects.bulk_create(componentes)
+        CriterioDesempate.objects.bulk_create(desempates)
+        return copia
+
 
 class ComponenteNota(models.Model):
     class Fonte(models.TextChoices):
-        RODADAS = "rodadas", "Rodadas (resgate)"
-        APRESENTACAO = "apresentacao", "Apresentação (artística)"
+        RODADAS = "rodadas", "Rodadas"
+        APRESENTACAO = "apresentacao", "Apresentação"
         ENTREVISTA = "entrevista", "Entrevista"
+        OUTRO = "outro", "Outro"
+
+    # Fontes oferecidas em cada modalidade ("Outro" vale para as duas).
+    FONTES_POR_MODALIDADE = {
+        Modalidade.ARTISTICA: [Fonte.APRESENTACAO, Fonte.ENTREVISTA, Fonte.OUTRO],
+        Modalidade.RESGATE: [Fonte.RODADAS, Fonte.ENTREVISTA, Fonte.OUTRO],
+    }
 
     class Agregacao(models.TextChoices):
         SOMA_TODAS = "soma_todas", "Soma de todas"
@@ -56,6 +82,9 @@ class ComponenteNota(models.Model):
 
     regra = models.ForeignKey(RegraNotaFinal, on_delete=models.CASCADE, related_name="componentes")
     fonte = models.CharField(max_length=20, choices=Fonte.choices)
+    fonte_nome = models.CharField(
+        "nome da fonte", max_length=80, blank=True, help_text="Usado quando a fonte é “Outro”."
+    )
     agregacao = models.CharField("agregação", max_length=20, choices=Agregacao.choices, default=Agregacao.SOMA_TODAS)
     n_melhores = models.PositiveSmallIntegerField(
         "N", null=True, blank=True, help_text="Usado apenas nas agregações 'N melhores'."
@@ -76,11 +105,17 @@ class ComponenteNota(models.Model):
     def __str__(self):
         return self.descricao()
 
+    @property
+    def nome_fonte(self):
+        if self.fonte == self.Fonte.OUTRO:
+            return self.fonte_nome or "Outro"
+        return self.get_fonte_display()
+
     def descricao(self):
         agreg = self.get_agregacao_display()
         if self.agregacao in (self.Agregacao.SOMA_MELHORES, self.Agregacao.MEDIA_MELHORES):
             agreg = agreg.replace("N", str(self.n_melhores or "N"))
-        return f"{float(self.peso):g} × {agreg.lower()} ({self.get_fonte_display()})"
+        return f"{float(self.peso):g} × {agreg.lower()} ({self.nome_fonte})"
 
     def agregar(self, valores, maximo=None):
         """Aplica a agregação a uma lista de notas e devolve o valor já ponderado."""
@@ -104,16 +139,34 @@ class ComponenteNota(models.Model):
         return bruto * float(self.peso)
 
 
-class CriterioDesempate(models.Model):
-    class Tipo(models.TextChoices):
-        MAIOR_RODADA = "maior_rodada", "Maior nota em uma única rodada"
-        MENOR_TEMPO = "menor_tempo", "Menor tempo total nas rodadas consideradas"
-        MAIOR_ENTREVISTA = "maior_entrevista", "Maior nota na entrevista"
-        MAIOR_APRESENTACAO = "maior_apresentacao", "Maior nota na apresentação"
+class TipoDesempate(models.Model):
+    """Um tipo de critério de desempate oferecido nas regras.
 
+    Os tipos com `codigo` são calculados automaticamente pelo sistema. Os criados pelo
+    administrador (sem código) ficam disponíveis em todas as regras das modalidades escolhidas.
+    """
+
+    nome = models.CharField(max_length=120, unique=True)
+    modalidades = models.JSONField(default=list, help_text="Modalidades em que o tipo aparece.")
+    codigo = models.SlugField("código", max_length=40, unique=True, null=True, blank=True, editable=False)
+    ordem = models.PositiveSmallIntegerField(default=100)
+
+    class Meta:
+        verbose_name = "tipo de desempate"
+        verbose_name_plural = "tipos de desempate"
+        ordering = ["ordem", "nome"]
+
+    def __str__(self):
+        return self.nome
+
+    def vale_para(self, modalidade):
+        return modalidade in self.modalidades
+
+
+class CriterioDesempate(models.Model):
     regra = models.ForeignKey(RegraNotaFinal, on_delete=models.CASCADE, related_name="desempates")
     ordem = models.PositiveSmallIntegerField(default=1)
-    tipo = models.CharField(max_length=30, choices=Tipo.choices)
+    tipo = models.ForeignKey(TipoDesempate, on_delete=models.PROTECT, related_name="criterios")
 
     class Meta:
         verbose_name = "critério de desempate"
@@ -121,4 +174,4 @@ class CriterioDesempate(models.Model):
         ordering = ["regra", "ordem", "id"]
 
     def __str__(self):
-        return f"{self.ordem}º {self.get_tipo_display()}"
+        return f"{self.ordem}º {self.tipo}"

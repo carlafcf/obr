@@ -1,11 +1,11 @@
-{# Modal de cópia. Botões com class "js-duplicar", data-url e data-nome abrem o modal. #}
+{# Modal de cópia. Botões .js-duplicar (data-url, data-nome) abrem o modal. Variáveis: titulo, texto. #}
 <div class="modal fade" id="modal-duplicar" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form method="post" class="modal-content" id="form-duplicar">{% csrf_token %}
       <div class="modal-body p-4">
         <div class="icone-suave mb-3"><i class="bi bi-copy"></i></div>
-        <h2 class="h5 mb-1">Duplicar formulário</h2>
-        <p class="text-muted small mb-3">A cópia leva todas as perguntas. Depois você pode ajustar o que quiser.</p>
+        <h2 class="h5 mb-1">{{ titulo|default:"Duplicar" }}</h2>
+        <p class="text-muted small mb-3">{{ texto|default:"Depois você pode ajustar o que quiser." }}</p>
         <label class="form-label" for="nome-copia">Nome da cópia</label>
         <input class="form-control" id="nome-copia" name="nome" maxlength="150" required>
       </div>

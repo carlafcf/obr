@@ -141,7 +141,7 @@ class ViewsTest(TestCase):
         })
         self.assertEqual(r.status_code, 302)
         r = self.client.post(reverse("pontuacao:criar"), {
-            "nome": "Regra", "modalidade": "resgate", "ano": "2026", "ativo": "on",
+            "nome": "Regra", "modalidade": "resgate", "niveis": ["0", "1"], "ano": "2026", "ativo": "on",
             "componentes-TOTAL_FORMS": "1", "componentes-INITIAL_FORMS": "0",
             "componentes-0-ordem": "1", "componentes-0-fonte": "rodadas", "componentes-0-agregacao": "soma_melhores",
             "componentes-0-peso": "1",
@@ -203,3 +203,132 @@ class FormularioEntrevistaViewsTest(TestCase):
         r = self.client.post(reverse("entrevistas:editar", args=[self.f26.pk]), dados)
         self.assertEqual(r.status_code, 302)
         self.assertEqual(list(self.f26.perguntas.order_by("ordem").values_list("texto", "ordem")), [("C", 1), ("A", 2)])
+
+
+class AlternarAtivoTest(TestCase):
+    def test_inativar_e_ativar_formulario(self):
+        from entrevistas.models import FormularioEntrevista
+
+        admin = Usuario.objects.create_user("adm", password="x", papel="admin", first_name="Ad")
+        self.client.force_login(admin)
+        f = FormularioEntrevista.objects.create(nome="F", modalidade="resgate", niveis=[0], ano=2026)
+        url = reverse("entrevistas:alternar_ativo", args=[f.pk])
+        r = self.client.post(url, {"next": "/administracao/formularios/?ano=2026"})
+        self.assertRedirects(r, "/administracao/formularios/?ano=2026", fetch_redirect_response=False)
+        f.refresh_from_db()
+        self.assertFalse(f.ativo)
+        r = self.client.post(url, {"next": "https://outro-site.com/"})
+        self.assertRedirects(r, reverse("entrevistas:lista"), fetch_redirect_response=False)
+        f.refresh_from_db()
+        self.assertTrue(f.ativo)
+        self.assertContains(self.client.get(reverse("entrevistas:lista")), "Inativar")
+
+
+class RegraViewsTest(TestCase):
+    def setUp(self):
+        from pontuacao.models import ComponenteNota, CriterioDesempate, RegraNotaFinal, TipoDesempate
+
+        self.admin = Usuario.objects.create_user("adm", password="x", papel="admin", first_name="Ad")
+        self.client.force_login(self.admin)
+        self.r26 = RegraNotaFinal.objects.create(nome="Resgate 26", modalidade="resgate", niveis=[0, 1, 2], ano=2026)
+        self.r27 = RegraNotaFinal.objects.create(nome="Artística 27", modalidade="artistica", niveis=[2], ano=2027)
+        ComponenteNota.objects.create(regra=self.r26, ordem=1, fonte="rodadas", agregacao="soma_melhores", n_melhores=2)
+        self.maior_rodada = TipoDesempate.objects.get(codigo="maior_rodada")
+        self.menor_tempo = TipoDesempate.objects.get(codigo="menor_tempo")
+        CriterioDesempate.objects.create(regra=self.r26, ordem=1, tipo=self.maior_rodada)
+
+    def dados(self, **extra):
+        d = {
+            "nome": "Regra", "modalidade": "resgate", "niveis": ["0", "2"], "ano": "2026", "ativo": "on",
+            "componentes-TOTAL_FORMS": "0", "componentes-INITIAL_FORMS": "0",
+            "desempates-TOTAL_FORMS": "0", "desempates-INITIAL_FORMS": "0",
+        }
+        d.update(extra)
+        return d
+
+    def test_lista_ordenada_por_ano_e_filtros(self):
+        nomes = lambda q="": [r.nome for r in self.client.get(reverse("pontuacao:lista") + q).context["object_list"]]
+        self.assertEqual(nomes(), ["Artística 27", "Resgate 26"])
+        self.assertEqual(nomes("?ano=2026"), ["Resgate 26"])
+        self.assertEqual(nomes("?modalidade=artistica"), ["Artística 27"])
+        self.assertEqual(nomes("?nivel=0"), ["Resgate 26"])
+        self.assertEqual(nomes("?q=resg"), ["Resgate 26"])
+
+    def test_ano_padrao_e_niveis(self):
+        from django.utils import timezone
+
+        r = self.client.get(reverse("pontuacao:criar"))
+        self.assertEqual(r.context["form"]["ano"].value(), timezone.localdate().year)
+        r = self.client.post(reverse("pontuacao:criar"), self.dados(modalidade="artistica", niveis=["0", "1"]))
+        self.assertContains(r, "Artística só tem os níveis 1, 2")
+
+    def test_fontes_por_modalidade_e_outro(self):
+        base = {"componentes-TOTAL_FORMS": "1", "componentes-0-ordem": "1", "componentes-0-agregacao": "soma_todas",
+                "componentes-0-peso": "1"}
+        r = self.client.post(reverse("pontuacao:criar"), self.dados(**base, **{"componentes-0-fonte": "apresentacao"}))
+        self.assertContains(r, "não se aplica a Resgate")
+        r = self.client.post(reverse("pontuacao:criar"), self.dados(**base, **{"componentes-0-fonte": "outro"}))
+        self.assertContains(r, "Dê um nome para esta fonte")
+        r = self.client.post(reverse("pontuacao:criar"), self.dados(
+            **base, **{"componentes-0-fonte": "outro", "componentes-0-fonte_nome": "Diário de bordo"}))
+        self.assertEqual(r.status_code, 302)
+        from pontuacao.models import RegraNotaFinal
+
+        regra = RegraNotaFinal.objects.get(nome="Regra")
+        self.assertEqual(regra.niveis, [0, 2])
+        self.assertIn("Diário de bordo", regra.descricao_formula())
+
+    def test_reordenar_desempates(self):
+        url = reverse("pontuacao:editar", args=[self.r26.pk])
+        c = self.r26.desempates.get()
+        r = self.client.post(url, self.dados(**{
+            "desempates-TOTAL_FORMS": "2", "desempates-INITIAL_FORMS": "1",
+            "desempates-0-id": str(c.pk), "desempates-0-ordem": "5", "desempates-0-tipo": str(self.maior_rodada.pk),
+            "desempates-1-ordem": "1", "desempates-1-tipo": str(self.menor_tempo.pk),
+        }))
+        self.assertRedirects(r, url, fetch_redirect_response=False)
+        self.assertEqual([(d.ordem, d.tipo.codigo) for d in self.r26.desempates.all()],
+                         [(1, "menor_tempo"), (2, "maior_rodada")])
+
+    def test_linha_nova_excluida_nao_atrapalha(self):
+        # Linha nova apagada na tela vai marcada para exclusão, sem dados.
+        r = self.client.post(reverse("pontuacao:criar"), self.dados(**{
+            "desempates-TOTAL_FORMS": "2",
+            "desempates-0-ordem": "3", "desempates-0-DELETE": "on",
+            "desempates-1-ordem": "1", "desempates-1-tipo": str(self.menor_tempo.pk),
+        }))
+        self.assertEqual(r.status_code, 302)
+
+    def test_desempate_de_outra_modalidade_e_repetido(self):
+        from pontuacao.models import TipoDesempate
+
+        apresentacao = TipoDesempate.objects.get(codigo="maior_apresentacao")
+        r = self.client.post(reverse("pontuacao:criar"), self.dados(**{
+            "desempates-TOTAL_FORMS": "3",
+            "desempates-0-ordem": "1", "desempates-0-tipo": str(apresentacao.pk),
+            "desempates-1-ordem": "2", "desempates-1-tipo": str(self.menor_tempo.pk),
+            "desempates-2-ordem": "3", "desempates-2-tipo": str(self.menor_tempo.pk),
+        }))
+        self.assertContains(r, "não se aplica a Resgate")
+        self.assertContains(r, "Critério repetido")
+
+    def test_novo_tipo_de_desempate(self):
+        url = reverse("pontuacao:tipo_desempate_criar")
+        r = self.client.post(url, {"nome": "Menor número de intervenções", "modalidades": ["resgate"]})
+        self.assertEqual(r.status_code, 200)
+        self.assertEqual(r.json()["modalidades"], ["resgate"])
+        r = self.client.post(url, {"nome": "menor número  de intervenções", "modalidades": ["resgate"]})
+        self.assertEqual(r.status_code, 400)
+        # O novo tipo aparece no editor de qualquer regra.
+        self.assertContains(self.client.get(reverse("pontuacao:editar", args=[self.r27.pk])), "Menor número de intervenções")
+
+    def test_duplicar(self):
+        r = self.client.post(reverse("pontuacao:duplicar", args=[self.r26.pk]), {"nome": "Cópia"})
+        from pontuacao.models import RegraNotaFinal
+
+        copia = RegraNotaFinal.objects.get(nome="Cópia")
+        self.assertRedirects(r, reverse("pontuacao:editar", args=[copia.pk]), fetch_redirect_response=False)
+        self.assertEqual(copia.niveis, [0, 1, 2])
+        self.assertEqual(copia.componentes.count(), 1)
+        self.assertEqual(copia.desempates.count(), 1)
+        self.assertEqual(self.r26.componentes.count(), 1)

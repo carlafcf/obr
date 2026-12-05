@@ -179,7 +179,7 @@ class ModalidadeEvento(models.Model):
         ):
             erros["formulario"] = "O formulário escolhido não é desta modalidade/nível."
         if self.regra_id and (
-            self.regra.modalidade != self.modalidade or (self.regra.nivel is not None and self.regra.nivel != self.nivel)
+            self.regra.modalidade != self.modalidade or not self.regra.vale_para(self.nivel)
         ):
             erros["regra"] = "A regra escolhida não é desta modalidade/nível."
         if erros:

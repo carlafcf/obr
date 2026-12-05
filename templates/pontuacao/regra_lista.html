@@ -1,30 +1,47 @@
 {% extends "base.html" %}
+{% block titulo %}Regras de nota final · OBR Prática{% endblock %}
 {% block cabecalho %}
 <div class="page-header">
-  <div><h1>Regras de nota final</h1><p class="sub">Como a nota final de cada modalidade é calculada.</p></div>
+  <div><h1>Regras de nota final</h1><p class="sub">Como a nota final de cada modalidade e nível é calculada.</p></div>
   <div class="acoes"><a href="{% url 'pontuacao:criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Nova regra</a></div>
 </div>
 {% endblock %}
 {% block conteudo %}
+{% include "core/_filtros_lista.html" with rotulo_todos="Ativas e inativas" rotulo_ativos="Somente ativas" rotulo_inativos="Somente inativas" %}
+
 <div class="card">
   {% if object_list %}
-  <div class="table-responsive"><table class="table tabela">
-    <thead><tr><th>Nome</th><th>Modalidade</th><th>Nível</th><th>Ano</th><th>Fórmula</th><th>Desempate</th><th>Situação</th><th></th></tr></thead>
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Nome</th><th>Ano</th><th>Modalidade</th><th>Níveis</th><th>Cálculo</th><th>Situação</th><th></th></tr></thead>
     <tbody>
     {% for r in object_list %}
-      <tr><td><a class="principal" href="{% url 'pontuacao:editar' r.pk %}">{{ r.nome }}</a></td>
-        <td>{{ r.get_modalidade_display }}</td><td>{{ r.get_nivel_display|default:"Todos" }}</td><td>{{ r.ano }}</td>
-        <td><code>{{ r.descricao_formula }}</code></td>
-        <td class="small text-muted">{% for d in r.desempates.all %}{{ d }}<br>{% empty %}—{% endfor %}</td>
-        <td>{% if r.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativa</span>{% else %}<span class="chip">Inativa</span>{% endif %}</td>
-        <td class="text-end"><a href="{% url 'pontuacao:excluir' r.pk %}" class="btn-icone btn-texto-perigo d-inline-grid" title="Excluir"><i class="bi bi-trash3"></i></a></td></tr>
+      <tr class="linha-clicavel {% if not r.ativo %}inativo{% endif %}" data-href="{% url 'pontuacao:editar' r.pk %}">
+        <td class="cel-principal"><a class="principal" href="{% url 'pontuacao:editar' r.pk %}">{{ r.nome }}</a>{% if r.descricao %}<div class="small text-muted text-truncate descricao-linha">{{ r.descricao }}</div>{% endif %}</td>
+        <td class="fw-semibold" data-rotulo="Ano">{{ r.ano }}</td>
+        <td data-rotulo="Modalidade"><span class="chip {% if r.modalidade == 'artistica' %}chip-rosa{% else %}chip-primario{% endif %}">{{ r.get_modalidade_display }}</span></td>
+        <td data-rotulo="Níveis">{% for n in r.niveis %}<span class="chip me-1">N{{ n }}</span>{% endfor %}</td>
+        <td class="cel-larga" data-rotulo="Cálculo"><span class="formula">{{ r.descricao_formula }}</span>
+          <div class="desempate-linha">{% for d in r.desempates.all %}{% if forloop.first %}<i class="bi bi-sort-numeric-down"></i> Desempate: {% endif %}{{ d.ordem }}º {{ d.tipo }}{% if not forloop.last %} · {% endif %}{% empty %}Sem critério de desempate{% endfor %}</div></td>
+        <td data-rotulo="Situação">{% if r.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativa</span>{% else %}<span class="chip"><span class="ponto"></span> Inativa</span>{% endif %}</td>
+        <td class="text-end text-nowrap acoes-linha cel-acoes">
+          {% url 'pontuacao:alternar_ativo' r.pk as url_ativo %}{% include "core/_botao_ativo.html" with url=url_ativo ativo=r.ativo %}
+          <button type="button" class="btn-icone d-inline-grid js-duplicar" title="Duplicar" data-url="{% url 'pontuacao:duplicar' r.pk %}" data-nome="{{ r.nome }}"><i class="bi bi-copy"></i></button>
+          <a href="{% url 'pontuacao:editar' r.pk %}" class="btn-icone d-inline-grid" title="Editar"><i class="bi bi-pencil"></i></a>
+          <a href="{% url 'pontuacao:excluir' r.pk %}" class="btn-icone btn-texto-perigo d-inline-grid" title="Excluir"><i class="bi bi-trash3"></i></a>
+        </td>
+      </tr>
     {% endfor %}
     </tbody>
   </table></div>
+  <div class="card-footer small text-muted">{{ object_list|length }} de {{ total }} regra{{ total|pluralize }}</div>
+  {% elif filtrando %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-funnel"></i></div><h3>Nada encontrado</h3>
+    <p class="small">Nenhuma regra corresponde aos filtros.</p><a href="?" class="btn btn-light btn-sm">Limpar filtros</a></div>
   {% else %}
   <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-calculator"></i></div><h3>Nenhuma regra</h3>
     <p class="small">Defina como a nota final será calculada.</p>
     <a href="{% url 'pontuacao:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Nova regra</a></div>
   {% endif %}
 </div>
+{% include "core/_modal_duplicar.html" with titulo="Duplicar regra" texto="A cópia leva os componentes da nota e os critérios de desempate." %}
 {% endblock %}

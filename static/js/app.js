@@ -46,9 +46,9 @@
     const item = ev.target.closest(".formset .js-item");
     if (!item) return;
     if (ev.target.closest(".js-excluir")) {
-      if (item.dataset.novo) { item.remove(); return; }
       item.querySelector("[name$=DELETE]").checked = true;
       item.classList.add("excluido");
+      if (item.dataset.novo) item.classList.add("removido");
     }
     if (ev.target.closest(".js-desfazer")) {
       item.querySelector("[name$=DELETE]").checked = false;

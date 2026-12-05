@@ -5,50 +5,23 @@ from django.urls import reverse, reverse_lazy
 from django.views import View
 from django.views.generic import DeleteView, ListView
 
-from core.choices import NIVEL_CHOICES, Modalidade
 from core.mixins import AdminRequeridoMixin
 from core.views_formset import CriarComFormsets, EditarComFormsets
+from core.views_lista import AlternarAtivoView, ListaPorAnoMixin
 
 from .forms import DuplicarForm, FormularioEntrevistaForm, PerguntaFormSet
 from .models import FormularioEntrevista
 
 
-class FormularioLista(AdminRequeridoMixin, ListView):
+class FormularioLista(AdminRequeridoMixin, ListaPorAnoMixin, ListView):
     model = FormularioEntrevista
+    queryset = FormularioEntrevista.objects.prefetch_related("perguntas")
     template_name = "entrevistas/formulario_lista.html"
 
-    def filtros(self):
-        g = self.request.GET
-        return {c: g.get(c, "").strip() for c in ("q", "ano", "modalidade", "nivel", "situacao")}
 
-    def get_queryset(self):
-        f = self.filtros()
-        qs = FormularioEntrevista.objects.prefetch_related("perguntas").order_by("-ano", "modalidade", "nome")
-        if f["q"]:
-            qs = qs.filter(nome__icontains=f["q"])
-        if f["ano"].isdigit():
-            qs = qs.filter(ano=int(f["ano"]))
-        if f["modalidade"] in Modalidade.values:
-            qs = qs.filter(modalidade=f["modalidade"])
-        if f["situacao"] in ("ativo", "inativo"):
-            qs = qs.filter(ativo=f["situacao"] == "ativo")
-        if f["nivel"].isdigit():
-            # Os níveis ficam numa lista (JSON); filtramos em Python, o volume é pequeno.
-            qs = [form for form in qs if form.vale_para(int(f["nivel"]))]
-        return qs
-
-    def get_context_data(self, **kwargs):
-        ctx = super().get_context_data(**kwargs)
-        filtros = self.filtros()
-        ctx.update(
-            filtros=filtros,
-            filtrando=any(filtros.values()),
-            total=FormularioEntrevista.objects.count(),
-            anos=FormularioEntrevista.objects.order_by("-ano").values_list("ano", flat=True).distinct(),
-            modalidades=Modalidade.choices,
-            niveis=NIVEL_CHOICES,
-        )
-        return ctx
+class FormularioAlternarAtivo(AdminRequeridoMixin, AlternarAtivoView):
+    model = FormularioEntrevista
+    url_lista = reverse_lazy("entrevistas:lista")
 
 
 class _FormularioBase(AdminRequeridoMixin):

@@ -10,4 +10,5 @@ urlpatterns = [
     path("<int:pk>/", views.FormularioEditar.as_view(), name="editar"),
     path("<int:pk>/excluir/", views.FormularioExcluir.as_view(), name="excluir"),
     path("<int:pk>/duplicar/", views.FormularioDuplicar.as_view(), name="duplicar"),
+    path("<int:pk>/ativo/", views.FormularioAlternarAtivo.as_view(), name="alternar_ativo"),
 ]

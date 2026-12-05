@@ -61,7 +61,7 @@
   </div>
 </form>
 {% endwith %}
-{% include "entrevistas/_modal_duplicar.html" %}
+{% include "core/_modal_duplicar.html" with titulo="Duplicar formulário" texto="A cópia leva todas as perguntas. Depois você pode ajustar o que quiser." %}
 {% endblock %}
 {% block scripts %}
 <script src="{% static 'vendor/sortable/Sortable.min.js' %}"></script>

@@ -1,5 +1,4 @@
 from django import forms
-from django.db.models import Q
 from django.urls import reverse_lazy
 
 from core.forms import BootstrapMixin, FormBase
@@ -95,7 +94,6 @@ class ModalidadeEventoForm(FormBase):
 
     def save(self, commit=True):
         m = super().save(commit=False)
-        filtro_nivel = Q(nivel=m.nivel) | Q(nivel__isnull=True)
         if not m.formulario_id:
             m.formulario = next(
                 (
@@ -106,10 +104,13 @@ class ModalidadeEventoForm(FormBase):
                 None,
             )
         if not m.regra_id:
-            m.regra = (
-                RegraNotaFinal.objects.filter(filtro_nivel, ativo=True, modalidade=m.modalidade)
-                .order_by("-ano", "nivel")
-                .first()
+            m.regra = next(
+                (
+                    r
+                    for r in RegraNotaFinal.objects.filter(ativo=True, modalidade=m.modalidade).order_by("-ano")
+                    if r.vale_para(m.nivel)
+                ),
+                None,
             )
         if commit:
             m.save()

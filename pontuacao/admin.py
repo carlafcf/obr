@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import ComponenteNota, CriterioDesempate, RegraNotaFinal
+from .models import ComponenteNota, CriterioDesempate, RegraNotaFinal, TipoDesempate
 
 
 class ComponenteInline(admin.TabularInline):
@@ -15,6 +15,11 @@ class DesempateInline(admin.TabularInline):
 
 @admin.register(RegraNotaFinal)
 class RegraNotaFinalAdmin(admin.ModelAdmin):
-    list_display = ("nome", "modalidade", "nivel", "ano", "ativo")
+    list_display = ("nome", "modalidade", "niveis", "ano", "ativo")
     list_filter = ("modalidade", "ano", "ativo")
     inlines = [ComponenteInline, DesempateInline]
+
+
+@admin.register(TipoDesempate)
+class TipoDesempateAdmin(admin.ModelAdmin):
+    list_display = ("nome", "modalidades", "codigo", "ordem")

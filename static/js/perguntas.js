@@ -99,6 +99,11 @@
     const peso = card.querySelector(".js-peso");
     if (peso.value !== "") peso.value = (parseFloat(peso.value) || 0).toFixed(2);
   }
+  // Ao voltar com erro de validação, as perguntas vêm na ordem do formset: reordena pela posição digitada.
+  [...lista.querySelectorAll(".pergunta")]
+    .map((c, i) => ({ c, i, n: parseInt(c.querySelector(".js-ordem").value, 10) || 0 }))
+    .sort((a, b) => a.n - b.n || a.i - b.i)
+    .forEach(({ c }) => lista.appendChild(c));
   lista.querySelectorAll(".pergunta").forEach(iniciar);
   renumerar();
   // Recalcula as alturas quando a fonte terminar de carregar.
@@ -131,8 +136,9 @@
       sincronizarOpcoes(card); calcular(card); sujo();
     }
     if (ev.target.closest(".js-excluir")) {
-      if (card.dataset.novo) card.remove();
-      else { card.querySelector("[name$=DELETE]").checked = true; card.classList.add("excluido"); }
+      card.querySelector("[name$=DELETE]").checked = true;
+      card.classList.add("excluido");
+      if (card.dataset.novo) card.classList.add("removido");
       renumerar(); sujo();
     }
     if (ev.target.closest(".js-desfazer")) {

@@ -1,0 +1,9 @@
+{# Ícone que ativa/inativa um item da lista. Variáveis: url, ativo. #}
+<form method="post" action="{{ url }}" class="d-inline">{% csrf_token %}
+  <input type="hidden" name="next" value="{{ request.get_full_path }}">
+  {% if ativo %}
+  <button class="btn-icone d-inline-grid" title="Inativar" aria-label="Inativar"><i class="bi bi-pause-circle"></i></button>
+  {% else %}
+  <button class="btn-icone btn-texto-sucesso d-inline-grid" title="Ativar" aria-label="Ativar"><i class="bi bi-play-circle"></i></button>
+  {% endif %}
+</form>

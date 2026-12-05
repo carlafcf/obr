@@ -13,7 +13,7 @@ from cronograma.gerador import gerar_cronograma
 from entrevistas.models import FormularioEntrevista, Pergunta
 from equipes.models import Equipe
 from eventos.models import Arena, Evento, ModalidadeEvento, SalaEntrevista
-from pontuacao.models import ComponenteNota, CriterioDesempate, RegraNotaFinal
+from pontuacao.models import ComponenteNota, CriterioDesempate, RegraNotaFinal, TipoDesempate
 
 SENHA = "obr12345"
 
@@ -45,18 +45,18 @@ class Command(BaseCommand):
         # Regras de nota final (valores de exemplo — ajuste na Administração).
         resgate, criada = RegraNotaFinal.objects.get_or_create(
             nome="Resgate – padrão", modalidade=Modalidade.RESGATE, ano=ano,
-            defaults={"descricao": "Exemplo: soma das 2 melhores de 3 rodadas. Entrevista à parte."},
+            defaults={"niveis": NIVEIS_POR_MODALIDADE[Modalidade.RESGATE], "descricao": "Exemplo: soma das 2 melhores de 3 rodadas. Entrevista à parte."},
         )
         if criada:
             ComponenteNota.objects.create(
                 regra=resgate, fonte=ComponenteNota.Fonte.RODADAS,
                 agregacao=ComponenteNota.Agregacao.SOMA_MELHORES, n_melhores=2, peso=1,
             )
-            CriterioDesempate.objects.create(regra=resgate, ordem=1, tipo=CriterioDesempate.Tipo.MAIOR_RODADA)
-            CriterioDesempate.objects.create(regra=resgate, ordem=2, tipo=CriterioDesempate.Tipo.MENOR_TEMPO)
+            CriterioDesempate.objects.create(regra=resgate, ordem=1, tipo=TipoDesempate.objects.get(codigo="maior_rodada"))
+            CriterioDesempate.objects.create(regra=resgate, ordem=2, tipo=TipoDesempate.objects.get(codigo="menor_tempo"))
         artistica, criada = RegraNotaFinal.objects.get_or_create(
             nome="Artística – padrão", modalidade=Modalidade.ARTISTICA, ano=ano,
-            defaults={"descricao": "Exemplo: 70% apresentação + 30% entrevista, ambas em escala 0–100."},
+            defaults={"niveis": NIVEIS_POR_MODALIDADE[Modalidade.ARTISTICA], "descricao": "Exemplo: 70% apresentação + 30% entrevista, ambas em escala 0–100."},
         )
         if criada:
             ComponenteNota.objects.create(
@@ -68,7 +68,7 @@ class Command(BaseCommand):
                 agregacao=ComponenteNota.Agregacao.MEDIA_TODAS, peso="0.3", normalizar_100=True,
             )
             CriterioDesempate.objects.create(
-                regra=artistica, ordem=1, tipo=CriterioDesempate.Tipo.MAIOR_APRESENTACAO
+                regra=artistica, ordem=1, tipo=TipoDesempate.objects.get(codigo="maior_apresentacao")
             )
 
         # Formulários de entrevista de exemplo.
