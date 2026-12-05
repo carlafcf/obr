@@ -7,33 +7,14 @@
 </div>
 {% endblock %}
 {% block conteudo %}
-<div class="card">
-  {% if object_list %}
-  <div class="table-responsive">
-  <table class="table tabela">
-    <thead><tr><th>Evento</th><th>Data</th><th>Etapa</th><th>Modalidades</th><th>Site público</th><th></th></tr></thead>
-    <tbody>
-    {% for e in object_list %}
-      <tr>
-        <td><a class="principal" href="{% url 'eventos:detalhe' e.pk %}">{{ e.cidade }} · {{ e.uf }}</a>
-          {% if e.local %}<div class="small text-muted">{{ e.local }}</div>{% endif %}</td>
-        <td class="text-nowrap">{{ e.periodo }}</td>
-        <td><span class="chip {% if e.etapa == 'regional' %}chip-primario{% endif %}">{{ e.get_etapa_display }}</span></td>
-        <td>{% for m in e.modalidades.all %}<span class="chip me-1">{{ m }}</span>{% empty %}<span class="text-muted">—</span>{% endfor %}</td>
-        <td>{% if e.publicado %}<span class="chip chip-sucesso"><span class="ponto"></span> Publicado</span>{% else %}<span class="chip"><span class="ponto"></span> Rascunho</span>{% endif %}</td>
-        <td class="text-end"><a href="{% url 'eventos:detalhe' e.pk %}" class="btn-icone d-inline-grid"><i class="bi bi-chevron-right"></i></a></td>
-      </tr>
-    {% endfor %}
-    </tbody>
-  </table>
+<div class="grade-cartoes">
+  {% for e in object_list %}
+    {% include "eventos/_cartao_evento.html" %}
+  {% empty %}
+  <div class="cta">
+    <div><h3>Nenhum evento ainda</h3><p>Crie o primeiro evento para cadastrar modalidades e equipes.</p></div>
+    <a href="{% url 'eventos:criar' %}" class="btn btn-primary btn-grande"><i class="bi bi-plus-lg"></i> Novo evento</a>
   </div>
-  {% else %}
-  <div class="vazio-estado">
-    <div class="icone-suave"><i class="bi bi-calendar-plus"></i></div>
-    <h3>Nenhum evento ainda</h3>
-    <p class="small">Crie o primeiro evento para começar.</p>
-    <a href="{% url 'eventos:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Novo evento</a>
-  </div>
-  {% endif %}
+  {% endfor %}
 </div>
 {% endblock %}

@@ -1,28 +1,33 @@
 {% extends "base.html" %}
 {% block titulo %}Entrar · OBR Prática{% endblock %}
 {% block corpo %}
-<div class="login-tela">
-  <div class="login-arte">
-    <div class="d-flex align-items-center gap-2">
-      <span class="brand-logo" style="background:rgba(255,255,255,.15);box-shadow:none"><i class="bi bi-robot"></i></span>
-      <strong>OBR Prática</strong>
+<div class="entrada">
+  <div class="entrada-painel">
+    <div class="entrada-grade" aria-hidden="true"></div>
+    <div class="entrada-bolha b1" aria-hidden="true"></div>
+    <div class="entrada-bolha b2" aria-hidden="true"></div>
+    <div class="posicao-relativa">{% include "core/_logo.html" with claro=True grande=True %}</div>
+    <div class="posicao-relativa">
+      <p class="entrada-frase">Etapas estaduais e regionais, do cronograma ao resultado.</p>
+      <p class="entrada-apoio">Organize equipes, rodadas, entrevistas e pontuações da Modalidade Prática em um só lugar.</p>
+      <div class="entrada-pilulas">
+        <span><i class="bi bi-calendar3"></i> Cronogramas</span>
+        <span><i class="bi bi-chat-square-text"></i> Entrevistas</span>
+        <span><i class="bi bi-trophy"></i> Resultados</span>
+      </div>
     </div>
-    <div>
-      <h2>Etapas estaduais e regionais, do cronograma ao resultado.</h2>
-      <p class="mt-3">Organize equipes, rodadas, entrevistas e pontuações da Modalidade Prática em um só lugar.</p>
-    </div>
-    <small class="opacity-50">Olimpíada Brasileira de Robótica · Modalidade Prática</small>
   </div>
-  <div class="login-form">
-    <div class="caixa">
-      <h1 class="h3 mb-1">Bem-vindo(a)</h1>
-      <p class="text-muted mb-4">Entre com seu login e senha.</p>
+  <div class="entrada-lado">
+    <div class="entrada-blob" aria-hidden="true"></div>
+    <div class="entrada-cartao">
+      <h1>Bem-vindo(a) de volta</h1>
+      <p class="entrada-sub">Entre com seu login e senha para continuar.</p>
       <form method="post">{% csrf_token %}
         {% if form.errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>Login ou senha inválidos.</div></div>{% endif %}
-        <div class="mb-3"><label class="form-label" for="u">Login</label><input id="u" name="username" class="form-control" autofocus required autocomplete="username"></div>
-        <div class="mb-4"><label class="form-label" for="s">Senha</label><input id="s" type="password" name="password" class="form-control" required autocomplete="current-password"></div>
+        <label class="entrada-campo">Login<input name="username" class="form-control" placeholder="seu.login" autofocus required autocomplete="username"></label>
+        <label class="entrada-campo">Senha<input type="password" name="password" class="form-control" placeholder="••••••••" required autocomplete="current-password"></label>
         <input type="hidden" name="next" value="{{ next }}">
-        <button class="btn btn-primary w-100 justify-content-center py-2">Entrar</button>
+        <button class="btn btn-primary btn-grande w-100 justify-content-center">Entrar</button>
       </form>
     </div>
   </div>

@@ -79,7 +79,7 @@ tests/         testes automatizados
 
 - Municípios: `eventos/dados/municipios.json`, gerado a partir do dataset
   [kelvins/municipios-brasileiros](https://github.com/kelvins/municipios-brasileiros) (MIT), baseado no IBGE.
-- Bootstrap, Bootstrap Icons, Tom Select e a fonte Inter ficam em `static/vendor/` (licenças em cada pasta).
+- Bootstrap, Bootstrap Icons, Tom Select e a fonte Plus Jakarta Sans ficam em `static/vendor/` (licenças em cada pasta). O visual segue o padrão do RAP-LRE: cinzas "zinc", índigo como cor principal e destaques em degradê.
 
 ## Roadmap
 

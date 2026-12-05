@@ -5,7 +5,8 @@ from django.shortcuts import render
 from django.urls import reverse, reverse_lazy
 from django.views.generic import CreateView, ListView, UpdateView
 
-from eventos.models import Evento
+from equipes.models import Equipe
+from eventos.models import Evento, ModalidadeEvento
 
 from .forms import UsuarioCriarForm, UsuarioEditarForm
 from .mixins import AdminRequeridoMixin
@@ -20,7 +21,14 @@ def inicio(request):
     else:
         eventos = usuario.eventos_organizados.all()
     salas = usuario.salas_entrevista.select_related("modalidade_evento__evento")
-    return render(request, "core/inicio.html", {"eventos": eventos, "salas": salas})
+    eventos = eventos.prefetch_related("modalidades")
+    numeros = {
+        "eventos": eventos.count(),
+        "modalidades": ModalidadeEvento.objects.filter(evento__in=eventos).count(),
+        "equipes": Equipe.objects.filter(modalidade_evento__evento__in=eventos).count(),
+        "salas": salas.count(),
+    }
+    return render(request, "core/inicio.html", {"eventos": eventos, "salas": salas, "numeros": numeros})
 
 
 @login_required

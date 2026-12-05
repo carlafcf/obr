@@ -6,12 +6,11 @@
 <div class="row g-4">
   {% for url, icone, rotulo, valor, desc in itens %}
   <div class="col-sm-6 col-xl-3">
-    <a class="card card-link-total h-100" href="{{ url }}">
-      <div class="stat">
-        <div class="rotulo"><span class="icone-suave"><i class="bi {{ icone }}"></i></span> {{ rotulo }}</div>
-        <div class="valor">{{ valor }}</div>
-        <div class="small text-muted">{{ desc }}</div>
-      </div>
+    <a class="cartao-admin" href="{{ url }}">
+      <div class="topo-cartao"><span class="icone-suave"><i class="bi {{ icone }}"></i></span><span class="seta">→</span></div>
+      <div class="valor">{{ valor }}</div>
+      <div class="nome">{{ rotulo }}</div>
+      <div class="desc">{{ desc }}</div>
     </a>
   </div>
   {% endfor %}

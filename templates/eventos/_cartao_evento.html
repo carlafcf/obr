@@ -1,0 +1,17 @@
+<a class="cartao-evento" href="{% url 'eventos:detalhe' e.pk %}">
+  <div class="cartao-faixa faixa-{{ e.etapa }}">
+    <span class="selo-claro">{{ e.get_etapa_display }}</span>
+    <div class="dia-data"><span class="mes">{{ e.data_inicio|date:"M" }}</span><span class="num">{{ e.data_inicio|date:"d" }}</span></div>
+  </div>
+  <div class="cartao-corpo">
+    <h3>{{ e.cidade }}/{{ e.uf }}</h3>
+    <p><i class="bi bi-calendar3"></i> {{ e.periodo }}{% if e.local %} · {{ e.local }}{% endif %}</p>
+    <div class="etiquetas">
+      {% for m in e.modalidades.all %}<span class="etiqueta">{{ m }}</span>{% empty %}<span class="etiqueta">Sem modalidades</span>{% endfor %}
+    </div>
+  </div>
+  <div class="cartao-pe">
+    {% if e.publicado %}<span class="chip chip-sucesso"><span class="ponto"></span> Publicado</span>{% else %}<span class="chip"><span class="ponto"></span> Rascunho</span>{% endif %}
+    <span class="link-mais">Abrir →</span>
+  </div>
+</a>

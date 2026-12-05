@@ -1,22 +1,20 @@
 {% extends "base.html" %}
 {% block titulo %}{{ evento.nome }} · OBR Prática{% endblock %}
 {% block cabecalho %}
-<div class="page-header">
-  <div>
-    <nav class="crumbs"><a href="{% url 'eventos:lista' %}">Eventos</a></nav>
-    <h1>{{ evento.nome }}</h1>
-    <p class="sub d-flex flex-wrap gap-3">
-      <span><i class="bi bi-calendar3 me-1"></i>{{ evento.periodo }}</span>
-      <span><i class="bi bi-geo-alt me-1"></i>{{ evento.cidade }}/{{ evento.uf }}{% if evento.local %} · {{ evento.local }}{% endif %}</span>
-      <span><i class="bi bi-person me-1"></i>{% for o in evento.organizadores.all %}{{ o }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>
-    </p>
+<section class="hero hero-evento">
+  <nav class="crumbs"><a href="{% url 'eventos:lista' %}">Eventos</a><i class="bi bi-chevron-right"></i><span>{{ evento.ano }}</span></nav>
+  <h1>{{ evento.nome }}</h1>
+  <div class="hero-pilulas">
+    <span><i class="bi bi-calendar3"></i> {{ evento.periodo }}</span>
+    <span><i class="bi bi-geo-alt"></i> {{ evento.cidade }}/{{ evento.uf }}{% if evento.local %} · {{ evento.local }}{% endif %}</span>
+    {% with orgs=evento.organizadores.all %}{% if orgs %}<span><i class="bi bi-person"></i> {% for o in orgs %}{{ o }}{% if not forloop.last %}, {% endif %}{% endfor %}</span>{% endif %}{% endwith %}
   </div>
-  <div class="acoes">
-    <a href="{% url 'cronograma:evento' evento.pk %}" class="btn btn-light"><i class="bi bi-calendar3"></i> Cronograma geral</a>
-    <a href="{% url 'eventos:editar' evento.pk %}" class="btn btn-light"><i class="bi bi-pencil"></i> Editar</a>
-    <a href="{% url 'eventos:modalidade_criar' evento.pk %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Modalidade</a>
+  <div class="hero-acoes">
+    <a href="{% url 'eventos:modalidade_criar' evento.pk %}" class="btn btn-branco"><i class="bi bi-plus-lg"></i> Modalidade</a>
+    <a href="{% url 'cronograma:evento' evento.pk %}" class="btn btn-vidro"><i class="bi bi-calendar3"></i> Cronograma geral</a>
+    <a href="{% url 'eventos:editar' evento.pk %}" class="btn btn-vidro"><i class="bi bi-pencil"></i> Editar</a>
   </div>
-</div>
+</section>
 {% endblock %}
 {% block conteudo %}
 {% for data, info in dias.items %}

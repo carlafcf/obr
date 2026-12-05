@@ -1,9 +1,11 @@
 // Comportamentos gerais da interface.
 (function () {
-  // ---- Menu lateral no celular
+  // ---- Menu do topo no celular
   document.addEventListener("click", function (ev) {
-    if (ev.target.closest(".js-abrir-menu")) document.querySelector(".sidebar").classList.add("aberta");
-    if (ev.target.closest(".sidebar-fundo")) document.querySelector(".sidebar").classList.remove("aberta");
+    const botao = ev.target.closest(".js-abrir-menu");
+    if (!botao) return;
+    const aberto = document.querySelector(".topo").classList.toggle("aberto");
+    botao.setAttribute("aria-expanded", aberto);
   });
 
   // ---- Selects com busca (Tom Select)

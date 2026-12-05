@@ -1,58 +1,61 @@
 {% extends "base.html" %}
-{% block cabecalho %}
-<div class="page-header">
-  <div>
-    <h1>Olá, {{ user.first_name|default:user.username }}</h1>
-    <p class="sub">Aqui está um resumo do que está acontecendo.</p>
-  </div>
-  {% if user.eh_organizador %}<div class="acoes"><a href="{% url 'eventos:criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo evento</a></div>{% endif %}
-</div>
-{% endblock %}
 {% block conteudo %}
-<div class="row g-4">
+<section class="hero">
+  <p class="hero-sobre">Olimpíada Brasileira de Robótica · Modalidade Prática</p>
+  <h1>Olá, {{ user.first_name|default:user.username }}!</h1>
+  <p class="hero-texto">Organize as etapas estaduais e regionais: equipes, rodadas, entrevistas e pontuações em um só lugar.</p>
+  <div class="hero-pilulas">
+    <span><i class="bi bi-cpu"></i> Resgate · níveis 0, 1 e 2</span>
+    <span><i class="bi bi-stars"></i> Artística · níveis 1 e 2</span>
+  </div>
   {% if user.eh_organizador %}
-  <div class="col-lg-7">
-    <div class="card h-100">
-      <div class="card-header d-flex justify-content-between align-items-center">
-        <h2 class="card-titulo">Meus eventos</h2>
-        <a href="{% url 'eventos:lista' %}" class="small fw-semibold">Ver todos</a>
-      </div>
-      {% for e in eventos|slice:":6" %}
-        <a class="d-flex align-items-center gap-3 px-4 py-3 border-bottom text-reset item-lista" href="{% url 'eventos:detalhe' e.pk %}">
-          <div class="dia-data flex-shrink-0"><span class="mes">{{ e.data_inicio|date:"M" }}</span><span class="num">{{ e.data_inicio|date:"d" }}</span></div>
-          <div class="flex-grow-1 min-w-0">
-            <div class="fw-semibold text-truncate">{{ e.nome }}</div>
-            <div class="small text-muted">{{ e.modalidades.count }} modalidade{{ e.modalidades.count|pluralize }}{% if e.local %} · {{ e.local }}{% endif %}</div>
-          </div>
-          <i class="bi bi-chevron-right text-muted"></i>
-        </a>
-      {% empty %}
-        <div class="vazio-estado">
-          <div class="icone-suave"><i class="bi bi-calendar-plus"></i></div>
-          <h3>Nenhum evento ainda</h3>
-          <p class="small">Crie o primeiro evento para cadastrar modalidades e equipes.</p>
-          <a href="{% url 'eventos:criar' %}" class="btn btn-primary btn-sm"><i class="bi bi-plus-lg"></i> Novo evento</a>
-        </div>
-      {% endfor %}
-    </div>
+  <div class="hero-acoes">
+    <a href="{% url 'eventos:criar' %}" class="btn btn-branco"><i class="bi bi-plus-lg"></i> Novo evento</a>
+    <a href="{% url 'eventos:lista' %}" class="btn btn-vidro">Ver eventos</a>
   </div>
   {% endif %}
-  <div class="col-lg-5">
-    <div class="card h-100">
-      <div class="card-header"><h2 class="card-titulo">Minhas salas de entrevista</h2></div>
-      {% for s in salas %}
-        <div class="d-flex align-items-center gap-3 px-4 py-3 border-bottom">
-          <div class="icone-suave"><i class="bi bi-chat-square-text"></i></div>
-          <div><div class="fw-semibold">{{ s.nome }}</div><div class="small text-muted">{{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</div></div>
-        </div>
-      {% empty %}
-        <div class="vazio-estado">
-          <div class="icone-suave"><i class="bi bi-chat-square-text"></i></div>
-          <h3>Nenhuma sala</h3>
-          <p class="small mb-0">Quando você for designado(a) para uma sala de entrevista, ela aparece aqui.</p>
-        </div>
-      {% endfor %}
-    </div>
+  <div class="hero-numeros">
+    {% if user.eh_organizador %}
+    <div><strong>{{ numeros.eventos }}</strong><span>evento{{ numeros.eventos|pluralize }}</span></div>
+    <div><strong>{{ numeros.modalidades }}</strong><span>modalidade{{ numeros.modalidades|pluralize }}</span></div>
+    <div><strong>{{ numeros.equipes }}</strong><span>equipe{{ numeros.equipes|pluralize }}</span></div>
+    {% endif %}
+    <div><strong>{{ numeros.salas }}</strong><span>sala{{ numeros.salas|pluralize }} de entrevista</span></div>
   </div>
-</div>
+</section>
+
+{% if user.eh_organizador %}
+<section class="secao">
+  <div class="secao-cabeca">
+    <div><h2>Meus eventos</h2><p>Os eventos mais recentes que você organiza.</p></div>
+    <a href="{% url 'eventos:lista' %}" class="link-mais">Ver todos →</a>
+  </div>
+  <div class="grade-cartoes">
+    {% for e in eventos|slice:":6" %}
+    {% include "eventos/_cartao_evento.html" %}
+    {% empty %}
+    <div class="cta">
+      <div><h3>Nenhum evento ainda</h3><p>Crie o primeiro evento para cadastrar modalidades e equipes.</p></div>
+      <a href="{% url 'eventos:criar' %}" class="btn btn-primary btn-grande"><i class="bi bi-plus-lg"></i> Novo evento</a>
+    </div>
+    {% endfor %}
+  </div>
+</section>
+{% endif %}
+
+<section class="secao">
+  <div class="secao-cabeca"><div><h2>Minhas salas de entrevista</h2><p>Salas em que você está como avaliador(a).</p></div></div>
+  {% if salas %}
+  <div class="lista-caixa">
+    {% for s in salas %}
+    <div class="lista-linha">
+      <span class="icone-suave"><i class="bi bi-chat-square-text"></i></span>
+      <div><div class="fw-semibold">{{ s.nome }}</div><div class="small text-muted">{{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</div></div>
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="aviso-suave"><i class="bi bi-info-circle"></i> Quando você for designado(a) para uma sala de entrevista, ela aparece aqui.</div>
+  {% endif %}
+</section>
 {% endblock %}

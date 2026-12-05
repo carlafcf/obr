@@ -12,46 +12,55 @@
 <body class="app">
 {% block corpo %}
 {% with p=request.path %}
-<aside class="sidebar">
-  <a class="brand" href="{% url 'core:inicio' %}">
-    <span class="brand-logo"><i class="bi bi-robot"></i></span>
-    <span class="brand-nome">OBR Prática<small>Modalidade Prática</small></span>
-  </a>
-  <nav>
-    <a class="nav-item-link {% if p == '/' %}ativo{% endif %}" href="{% url 'core:inicio' %}"><i class="bi bi-house"></i> Início</a>
-    {% if user.eh_organizador %}
-    <a class="nav-item-link {% if p|slice:':9' == '/eventos/' %}ativo{% endif %}" href="{% url 'eventos:lista' %}"><i class="bi bi-calendar-event"></i> Eventos</a>
-    {% endif %}
-    {% if user.eh_admin %}
-    <div class="nav-secao">Administração</div>
-    <a class="nav-item-link {% if p == '/administracao/' %}ativo{% endif %}" href="{% url 'core:administracao' %}"><i class="bi bi-grid"></i> Painel</a>
-    <a class="nav-item-link {% if '/administracao/usuarios/' in p %}ativo{% endif %}" href="{% url 'core:usuarios' %}"><i class="bi bi-people"></i> Usuários</a>
-    <a class="nav-item-link {% if '/administracao/formularios/' in p %}ativo{% endif %}" href="{% url 'entrevistas:lista' %}"><i class="bi bi-ui-checks"></i> Formulários</a>
-    <a class="nav-item-link {% if '/administracao/regras/' in p %}ativo{% endif %}" href="{% url 'pontuacao:lista' %}"><i class="bi bi-calculator"></i> Regras de nota</a>
-    {% endif %}
+<header class="topo">
+  <nav class="topo-nav">
+    <a class="topo-marca" href="{% url 'core:inicio' %}" aria-label="Início">{% include "core/_logo.html" %}</a>
+    <button class="btn-icone topo-hamburguer js-abrir-menu" aria-label="Menu" aria-expanded="false"><i class="bi bi-list"></i></button>
+    <div class="topo-links">
+      <a class="topo-link {% if p == '/' %}ativo{% endif %}" href="{% url 'core:inicio' %}">Início</a>
+      {% if user.eh_organizador %}
+      <a class="topo-link {% if p|slice:':9' == '/eventos/' %}ativo{% endif %}" href="{% url 'eventos:lista' %}">Eventos</a>
+      {% endif %}
+      {% if user.eh_admin %}
+      <div class="dropdown">
+        <button class="topo-link dropdown-toggle {% if p|slice:':15' == '/administracao/' %}ativo{% endif %}" data-bs-toggle="dropdown" aria-expanded="false">Administração</button>
+        <div class="dropdown-menu menu-flutuante">
+          <a class="dropdown-item" href="{% url 'core:administracao' %}"><i class="bi bi-grid"></i> Painel</a>
+          <a class="dropdown-item" href="{% url 'core:usuarios' %}"><i class="bi bi-people"></i> Usuários</a>
+          <a class="dropdown-item" href="{% url 'entrevistas:lista' %}"><i class="bi bi-ui-checks"></i> Formulários de entrevista</a>
+          <a class="dropdown-item" href="{% url 'pontuacao:lista' %}"><i class="bi bi-calculator"></i> Regras de nota</a>
+        </div>
+      </div>
+      {% endif %}
+      <div class="dropdown topo-conta">
+        <button class="conta-botao" data-bs-toggle="dropdown" aria-expanded="false">
+          <span class="avatar">{{ user.first_name|slice:":1"|upper|default:user.username|slice:":1"|upper }}</span>
+          <span class="conta-nome">{{ user.first_name|default:user.username }}</span>
+          <i class="bi bi-chevron-down"></i>
+        </button>
+        <div class="dropdown-menu dropdown-menu-end menu-flutuante">
+          <div class="menu-cabeca"><strong>{{ user }}</strong><small>{{ user.get_papel_display }}</small></div>
+          <form method="post" action="{% url 'logout' %}">{% csrf_token %}
+            <button class="dropdown-item"><i class="bi bi-box-arrow-right"></i> Sair</button>
+          </form>
+        </div>
+      </div>
+    </div>
   </nav>
-  <div class="sidebar-usuario">
-    <span class="avatar">{{ user.first_name|slice:":1"|upper }}{{ user.last_name|slice:":1"|upper|default:"" }}</span>
-    <div class="info"><strong>{{ user }}</strong><small>{{ user.get_papel_display }}</small></div>
-    <form method="post" action="{% url 'logout' %}">{% csrf_token %}
-      <button class="btn-icone" title="Sair"><i class="bi bi-box-arrow-right"></i></button>
-    </form>
-  </div>
-</aside>
-<div class="sidebar-fundo"></div>
+</header>
 {% endwith %}
 
-<div class="app-main">
-  <header class="topbar">
-    <button class="btn-icone js-abrir-menu" aria-label="Menu"><i class="bi bi-list fs-4"></i></button>
-    <span class="brand-logo" style="width:28px;height:28px;font-size:.9rem"><i class="bi bi-robot"></i></span>
-    <strong>OBR Prática</strong>
-  </header>
-  <main class="conteudo">
-    {% block cabecalho %}{% endblock %}
-    {% block conteudo %}{% endblock %}
-  </main>
-</div>
+<main class="conteudo">
+  {% block cabecalho %}{% endblock %}
+  {% block conteudo %}{% endblock %}
+</main>
+
+<footer class="rodape">
+  <div class="rodape-in">
+    <span>OBR Prática · Gestão das etapas estaduais e regionais da Modalidade Prática</span>
+    <span>Olimpíada Brasileira de Robótica</span>
+  </div>
+</footer>
 {% endblock %}
 
 {% if messages %}
