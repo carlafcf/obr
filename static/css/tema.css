@@ -796,3 +796,93 @@ a.numero-cartao:hover { color: inherit; border-color: var(--i200); }
   .numero-cartao strong { font-size: 1.5rem; }
 }
 .tabela-respostas tfoot th { border: 0 !important; }
+
+/* ============================================================ fichas de rodada */
+.font-mono { font-family: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace !important; font-size: 0.85rem !important; }
+.campo-param-nome { flex: 2 1 180px; }
+.campo-param-tipo { flex: 1 1 170px; max-width: 200px; }
+.campo-codigo { flex: 1 1 130px; max-width: 170px; }
+.campo-param-desc { flex: 3 1 220px; }
+.variaveis { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.var-chip { border: 1px solid var(--i200); background: var(--i50); color: var(--i700); border-radius: 8px; padding: 3px 9px;
+  font-family: ui-monospace, Menlo, Consolas, monospace; font-size: 0.78rem; font-weight: 600; transition: all 0.1s; }
+.var-chip:hover { background: var(--i600); color: #fff; border-color: var(--i600); }
+.var-chip.var-qtd { background: #fff; }
+.var-chip.var-fixa { border-color: #f5d0fe; background: #fdf4ff; color: #a21caf; }
+.var-chip.var-fixa:hover { background: #c026d3; color: #fff; }
+.formula-status { font-size: 0.82rem; margin-top: 8px; display: flex; gap: 6px; align-items: flex-start; }
+.formula-status.ok { color: var(--c-success); }
+.formula-status.erro { color: var(--c-danger); }
+.ajuda-formula { margin-top: 14px; font-size: 0.85rem; color: var(--z600); }
+.ajuda-formula summary { cursor: pointer; color: var(--i600); font-weight: 650; }
+.ajuda-formula ul { margin: 10px 0 0; padding-left: 1.2rem; display: flex; flex-direction: column; gap: 4px; }
+.ajuda-formula code { background: var(--z100); color: var(--z900); padding: 1px 5px; border-radius: 5px; font-size: 0.8rem; }
+
+/* ficha do juiz */
+.cronometro { background: var(--z900); color: #fff; border-radius: var(--radius); padding: 16px; box-shadow: var(--shadow-md); transition: background 0.3s; }
+.cronometro.correndo { background: linear-gradient(135deg, #312e81, #4338ca); }
+.cronometro.perto { background: linear-gradient(135deg, #92400e, #d97706); }
+.cronometro.esgotado { background: linear-gradient(135deg, #991b1b, #dc2626); }
+.crono-visor { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.crono-tempo { border: 0; background: none; color: inherit; padding: 0; font-size: 3.25rem; font-weight: 800; letter-spacing: -0.03em; line-height: 1;
+  font-variant-numeric: tabular-nums; }
+.crono-max { color: rgba(255, 255, 255, 0.7); font-size: 0.9rem; }
+.crono-max strong { color: #fff; }
+.crono-barra { height: 6px; border-radius: 999px; background: rgba(255, 255, 255, 0.15); margin: 12px 0 14px; overflow: hidden; }
+.crono-barra span { display: block; height: 100%; width: 0; background: #fff; border-radius: 999px; transition: width 0.25s linear; }
+.crono-botoes { display: flex; gap: 8px; }
+.crono-botoes .btn { height: 52px; }
+.btn-crono { flex: 1; justify-content: center; --bs-btn-bg: #fff; --bs-btn-color: var(--z900); --bs-btn-hover-bg: #f4f4f5; --bs-btn-hover-color: var(--z900);
+  --bs-btn-active-bg: #e4e4e7; --bs-btn-border-color: #fff; font-size: 1.05rem; }
+.crono-botoes .btn-light { width: 52px; justify-content: center; padding: 0; background: rgba(255, 255, 255, 0.12); border-color: rgba(255, 255, 255, 0.2); color: #fff; }
+.crono-botoes .btn-light i { color: #fff; }
+.crono-ajuste { margin-bottom: 12px; }
+.crono-ajuste label { color: rgba(255, 255, 255, 0.75) !important; }
+.param { display: grid; grid-template-columns: 1fr auto; grid-template-areas: "info pts" "ctrl ctrl"; gap: 10px 12px; align-items: center;
+  background: #fff; border: 1px solid var(--c-border); border-radius: var(--radius); padding: 14px; box-shadow: var(--shadow-sm); transition: border-color 0.15s; }
+.param.ativo { border-color: var(--i200); }
+.param-info { grid-area: info; min-width: 0; }
+.param-nome { font-weight: 750; font-size: 1.02rem; }
+.param-sub { font-size: 0.78rem; color: var(--c-muted); }
+.param-pts { grid-area: pts; min-width: 52px; text-align: center; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: var(--z100); color: var(--z500);
+  font-variant-numeric: tabular-nums; }
+.param.ativo .param-pts { background: var(--i50); color: var(--i700); }
+.contador-qtd, .marcar { grid-area: ctrl; }
+.contador-qtd { display: grid; grid-template-columns: 64px 1fr 64px; align-items: center; gap: 8px; }
+.contador-btn { height: 56px; border-radius: 14px; border: 1px solid var(--c-border-strong); background: #fff; font-size: 1.4rem; color: var(--z700);
+  display: grid; place-items: center; transition: transform 0.08s, background 0.1s; user-select: none; touch-action: manipulation; }
+.contador-btn.mais { background: var(--i600); border-color: var(--i600); color: #fff; }
+.contador-btn:active { transform: scale(0.93); }
+.contador-btn:disabled { opacity: 0.35; }
+.contador-valor { text-align: center; font-size: 2rem; font-weight: 800; font-variant-numeric: tabular-nums; }
+.contador-valor.pulso { animation: pulso 0.2s ease; }
+@keyframes pulso { 50% { transform: scale(1.18); } }
+.marcar { height: 56px; border-radius: 14px; border: 1px dashed var(--c-border-strong); background: var(--z50); color: var(--z500); font-weight: 750;
+  display: flex; align-items: center; justify-content: center; gap: 8px; touch-action: manipulation; transition: all 0.12s; }
+.marcar i { font-size: 1.3rem; opacity: 0.4; }
+.marcar[aria-pressed="true"] { background: #059669; border: 1px solid #059669; color: #fff; }
+.marcar[aria-pressed="true"] i { opacity: 1; }
+.ver-calculo summary { cursor: pointer; font-weight: 650; color: var(--i600); font-size: 0.9rem; }
+.outra-equipe summary { cursor: pointer; font-weight: 650; color: var(--z600); font-size: 0.9rem; }
+.calculo-linhas { display: flex; flex-direction: column; }
+.calculo-linha { display: grid; grid-template-columns: 1fr auto 64px; gap: 10px; padding: 8px 0; border-bottom: 1px solid var(--z100); font-size: 0.9rem; align-items: center; }
+.calculo-linha .conta { color: var(--c-muted); font-size: 0.82rem; text-align: right; }
+.calculo-linha .pts { text-align: right; font-weight: 700; font-variant-numeric: tabular-nums; }
+.calculo-linha.zero { color: var(--c-subtle); }
+.calculo-linha.zero .pts { color: var(--c-subtle); font-weight: 500; }
+.calculo-linha.soma { border-bottom: 0; font-weight: 750; }
+.calculo-formula { background: var(--z50); border-radius: 12px; padding: 10px 12px; margin: 6px 0 12px; display: flex; flex-direction: column; gap: 6px; }
+.calculo-formula .rotulo { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; color: var(--c-subtle); }
+.calculo-formula code { color: var(--z900); font-size: 0.85rem; word-break: break-word; }
+.calculo-total { display: flex; justify-content: space-between; align-items: baseline; padding: 12px 14px; border-radius: 12px;
+  background: linear-gradient(135deg, var(--i50), #fdf4ff); }
+.calculo-total span { font-weight: 700; color: var(--i700); }
+.calculo-total strong { font-size: 1.8rem; font-weight: 800; color: var(--i700); letter-spacing: -0.02em; }
+.calculo-meta { display: flex; flex-wrap: wrap; gap: 6px 16px; margin-top: 12px; font-size: 0.8rem; color: var(--c-muted); }
+.calculo-obs { margin-top: 10px; font-size: 0.85rem; color: var(--z600); background: var(--z50); border-radius: 10px; padding: 8px 12px; }
+.calculo-historico { margin-top: 12px; border-top: 1px dashed var(--c-border); padding-top: 10px; color: #92400e; }
+.nota-rodada { display: inline-flex; flex-direction: column; align-items: center; padding: 4px 10px; border-radius: 10px; color: var(--c-text); line-height: 1.2; }
+.nota-rodada:hover { background: var(--i50); color: var(--i700); }
+.nota-rodada small { font-size: 0.7rem; color: var(--c-muted); }
+.nota-rodada.alterada small { color: #b45309; }
+@media (max-width: 991.98px) { .tabela-rodadas .nota-rodada { align-items: flex-start; padding: 0; } }

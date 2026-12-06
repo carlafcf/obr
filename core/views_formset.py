@@ -17,6 +17,10 @@ class ComFormsetsMixin:
             nome: cls(dados, instance=instancia, prefix=nome) for nome, cls in self.formsets.items()
         }
 
+    def validar_juntos(self, form, formsets):
+        """Validação que depende do formulário e dos formsets ao mesmo tempo (padrão: nada)."""
+        return True
+
     def get_context_data(self, **kwargs):
         ctx = super().get_context_data(**kwargs)
         ctx.setdefault("formsets", self.montar_formsets(self.object))
@@ -27,7 +31,8 @@ class ComFormsetsMixin:
         form = self.get_form()
         objeto = form.instance
         formsets = self.montar_formsets(objeto)
-        if form.is_valid() and all(fs.is_valid() for fs in formsets.values()):
+        valido = form.is_valid() & all([fs.is_valid() for fs in formsets.values()])
+        if valido and self.validar_juntos(form, formsets):
             with transaction.atomic():
                 self.object = form.save()
                 for fs in formsets.values():

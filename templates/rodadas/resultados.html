@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block titulo %}Rodadas · {{ modalidade }} · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>{% include "equipes/_crumbs.html" %}
+    <h1>Pontuação das rodadas</h1>
+    <p class="sub">{% if ficha %}Ficha “{{ ficha.nome }}” · {{ ficha.parametros.count }} parâmetros · tempo máximo {{ ficha.tempo_maximo_display }}.{% else %}Sem ficha de rodada definida: escolha uma em Configurar.{% endif %}
+      {% if componente %}Coluna “Pela regra”: {{ regra_texto }} (da regra de nota final).{% endif %}</p>
+  </div>
+  <div class="acoes">
+    <a class="btn btn-light" href="{% url 'rodadas:exportar' evento.pk modalidade.pk %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+<div class="grade-numeros mb-4">
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-flag"></i> Rodadas pontuadas</span><strong>{{ feitas }}<span> / {{ esperadas }}</span></strong>
+    <div class="barra-progresso mt-2"><span style="width: {{ pct }}%"></span></div></div>
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-pencil-square"></i> Alteradas pelo organizador</span><strong>{{ alteradas }}</strong><small>ficam no histórico de cada rodada</small></div>
+</div>
+
+{% if arenas %}
+<div class="grade-salas mb-4">
+  {% for a in arenas %}
+  <a class="cartao-sala" href="{% url 'rodadas:arena' a.pk %}">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="min-w-0"><div class="fw-semibold">{{ a.nome }}</div>
+        <div class="small text-muted text-truncate">{% for j in a.juizes.all %}{{ j.get_full_name|default:j.username }}{% if not forloop.last %}, {% endif %}{% empty %}Sem juízes{% endfor %}</div></div>
+      <i class="bi bi-box-arrow-up-right text-muted"></i>
+    </div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="get" class="filtros">
+  <div class="busca"><i class="bi bi-search"></i><input type="search" name="q" value="{{ filtro.q }}" placeholder="Buscar equipe ou escola…" class="form-control" autocomplete="off"></div>
+  <select name="ordem" class="form-select" aria-label="Ordenar"><option value="">Ordem alfabética</option><option value="nota" {% if filtro.ordem == 'nota' %}selected{% endif %}>Maior nota primeiro</option></select>
+  {% if filtro.q or filtro.ordem %}<a href="?" class="btn btn-link px-2"><i class="bi bi-x-lg"></i> Limpar</a>{% endif %}
+</form>
+
+<div class="card">
+  {% if linhas %}
+  <div class="table-responsive"><table class="table tabela tabela-cartoes tabela-rodadas">
+    <thead><tr><th>Equipe</th>{% for n in rodadas %}<th class="text-center">Rodada {{ n }}</th>{% endfor %}<th class="text-end">Melhor</th><th class="text-end">Soma</th>{% if componente %}<th class="text-end">Pela regra</th>{% endif %}</tr></thead>
+    <tbody>
+    {% for l in linhas %}
+      <tr>
+        <td class="cel-principal"><span class="principal">{{ l.equipe.nome }}</span><div class="small text-muted text-truncate descricao-linha">{{ l.equipe.escola|default:"—" }}</div></td>
+        {% for r in l.rodadas %}
+        <td class="text-center" data-rotulo="Rodada {{ forloop.counter }}">
+          {% if r %}<a class="nota-rodada {% if r.historico %}alterada{% endif %}" href="{% url 'rodadas:detalhe' evento.pk modalidade.pk r.pk %}" title="Ver o cálculo">
+            <strong>{{ r.pontos|floatformat:"-2" }}</strong><small>{{ r.tempo_display }}{% if r.historico %} · <i class="bi bi-pencil-square"></i>{% endif %}</small></a>
+          {% else %}<span class="text-muted">—</span>{% endif %}
+        </td>
+        {% endfor %}
+        <td class="text-end fw-semibold" data-rotulo="Melhor">{% if l.melhor is not None %}{{ l.melhor|floatformat:"-2" }}{% else %}—{% endif %}</td>
+        <td class="text-end" data-rotulo="Soma">{% if l.soma is not None %}{{ l.soma|floatformat:"-2" }}{% else %}—{% endif %}</td>
+        {% if componente %}<td class="text-end" data-rotulo="Pela regra"><span class="nota-valor">{% if l.nota_regra is not None %}{{ l.nota_regra|floatformat:"-2" }}{% else %}—{% endif %}</span></td>{% endif %}
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="card-footer small text-muted">{{ linhas|length }} equipe{{ linhas|length|pluralize }} · clique numa nota para ver como foi calculada</div>
+  {% else %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-people"></i></div><h3>Nenhuma equipe</h3></div>
+  {% endif %}
+</div>
+{% endblock %}

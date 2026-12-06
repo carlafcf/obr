@@ -1,4 +1,4 @@
-{# Modal de cópia. Botões .js-duplicar (data-url, data-nome) abrem o modal. Variáveis: titulo, texto. #}
+{# Modal de cópia. Botões .js-duplicar (data-url, data-nome) abrem o modal. Variáveis: titulo, texto, com_ano (mostra o campo ano; o botão traz data-ano). #}
 <div class="modal fade" id="modal-duplicar" tabindex="-1" aria-hidden="true">
   <div class="modal-dialog modal-dialog-centered">
     <form method="post" class="modal-content" id="form-duplicar">{% csrf_token %}
@@ -8,6 +8,9 @@
         <p class="text-muted small mb-3">{{ texto|default:"Depois você pode ajustar o que quiser." }}</p>
         <label class="form-label" for="nome-copia">Nome da cópia</label>
         <input class="form-control" id="nome-copia" name="nome" maxlength="150" required>
+        {% if com_ano %}<label class="form-label mt-3" for="ano-copia">Ano da cópia</label>
+        <input class="form-control" id="ano-copia" name="ano" type="number" min="2000" max="2100" style="max-width: 9rem">
+        <div class="form-text">Para reaproveitar os parâmetros do ano anterior, copie e escolha o ano novo.</div>{% endif %}
       </div>
       <div class="modal-footer">
         <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancelar</button>
@@ -24,7 +27,12 @@ document.addEventListener("click", function (ev) {
   const modal = document.getElementById("modal-duplicar");
   modal.querySelector("form").action = b.dataset.url;
   const campo = modal.querySelector("#nome-copia");
-  campo.value = "Cópia de " + b.dataset.nome;
+  const ano = modal.querySelector("#ano-copia");
+  const orig = b.dataset.anoOrig, novo = b.dataset.ano;
+  // Copiando para outro ano: troca o ano no nome (ex.: "Ficha 2026" → "Ficha 2027").
+  campo.value = ano && orig && novo && orig !== novo && b.dataset.nome.includes(orig)
+    ? b.dataset.nome.split(orig).join(novo) : "Cópia de " + b.dataset.nome;
+  if (ano) ano.value = novo || "";
   bootstrap.Modal.getOrCreateInstance(modal).show();
   modal.addEventListener("shown.bs.modal", () => { campo.focus(); campo.select(); }, { once: true });
 });

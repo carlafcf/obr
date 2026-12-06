@@ -42,16 +42,26 @@
         {% include "core/_campo.html" with campo=form.folga_entrevista_min col=3 %}
         {% include "core/_campo.html" with campo=form.formulario col=6 %}
         {% include "core/_campo.html" with campo=form.regra col=6 %}
+        <div class="col-md-6 js-so-resgate">{% include "core/_campo.html" with campo=form.ficha_rodada col=12 %}</div>
       </div>
     </div>
   </div>
   <div class="row g-4">
-    <div class="col-lg-4">{% include "core/_formset.html" with fs=formsets.arenas titulo="Arenas / palcos" descricao="Onde acontecem as rodadas." %}</div>
-    <div class="col-lg-8">{% include "core/_formset.html" with fs=formsets.salas titulo="Salas de entrevista" descricao="Avaliadores fixos por sala. Só aparecem pessoas marcadas como avaliador(a) no menu Avaliadores." %}</div>
+    <div class="col-12">{% include "core/_formset.html" with fs=formsets.arenas titulo="Arenas / palcos" descricao="Onde acontecem as rodadas. No Resgate, os juízes da arena preenchem a ficha de cada rodada." %}</div>
+    <div class="col-12">{% include "core/_formset.html" with fs=formsets.salas titulo="Salas de entrevista" descricao="Avaliadores fixos por sala. Só aparecem pessoas marcadas como avaliador(a) no menu Avaliadores." %}</div>
   </div>
   <div class="d-flex justify-content-end gap-2">
     <a href="{% url 'eventos:detalhe' evento.pk %}" class="btn btn-light">Cancelar</a>
     <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar modalidade</button>
   </div>
 </form>
+<script>
+(function () {
+  const m = document.querySelector("[name=modalidade]");
+  const alvo = document.querySelector(".js-so-resgate");
+  if (!m || !alvo) return;
+  const aplicar = () => alvo.classList.toggle("d-none", m.value !== "resgate");
+  m.addEventListener("change", aplicar); aplicar();
+})();
+</script>
 {% endblock %}

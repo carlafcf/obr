@@ -43,6 +43,7 @@ INSTALLED_APPS = [
     "entrevistas",
     "pontuacao",
     "avaliacoes",
+    "rodadas",
 ]
 
 MIDDLEWARE = [

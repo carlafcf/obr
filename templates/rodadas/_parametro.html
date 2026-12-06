@@ -1,0 +1,20 @@
+{# Cartão de um parâmetro de avaliação. Variáveis: f (form), novo (bool) #}
+<div class="item-card js-item {% if f.DELETE.value %}excluido{% endif %}" {% if novo %}data-novo="1"{% endif %}>
+  {% for h in f.hidden_fields %}{{ h }}{% endfor %}
+  <span class="d-none">{{ f.DELETE }}</span>
+  <div class="item-linha">
+    <span class="alca" title="Arraste para mudar a ordem"><i class="bi bi-grip-vertical"></i></span>
+    <label class="pergunta-num" title="Digite a nova posição">{{ f.ordem }}</label>
+    <div class="item-campos">
+      <label class="campo-mini campo-param-nome"><span>Parâmetro</span>{{ f.nome }}</label>
+      <label class="campo-mini campo-param-tipo"><span>Tipo</span>{{ f.tipo }}</label>
+      <label class="campo-mini campo-peso"><span class="js-rotulo-pontos">Pontos</span>{{ f.pontos }}</label>
+      <label class="campo-mini campo-n js-so-contador"><span>Máx.</span>{{ f.maximo }}</label>
+      <label class="campo-mini campo-codigo"><span>Na fórmula</span>{{ f.codigo }}</label>
+      <label class="campo-mini campo-param-desc"><span>Orientação ao juiz</span>{{ f.descricao }}</label>
+    </div>
+    <button type="button" class="btn-icone btn-texto-perigo js-excluir" title="Excluir parâmetro"><i class="bi bi-trash3"></i></button>
+  </div>
+  {% if f.errors %}<div class="item-erros">{% for campo in f %}{% for e in campo.errors %}<div class="erro-campo">{{ campo.label }}: {{ e }}</div>{% endfor %}{% endfor %}{% for e in f.non_field_errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}</div>{% endif %}
+  <div class="item-excluido"><i class="bi bi-trash3"></i> Este parâmetro será excluído ao salvar. <button type="button" class="btn btn-sm btn-light js-desfazer">Desfazer</button></div>
+</div>

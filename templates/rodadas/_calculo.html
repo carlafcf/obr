@@ -1,0 +1,30 @@
+{# Como a nota foi calculada. Variável: registro #}
+<div class="calculo">
+  <div class="calculo-linhas">
+    {% for i in registro.itens.all %}
+    <div class="calculo-linha {% if not i.quantidade %}zero{% endif %}">
+      <span class="nome">{{ i.nome }}</span>
+      <span class="conta">{% if i.eh_contador %}{{ i.quantidade }} × {{ i.pontos_unidade|floatformat:"-2" }}{% else %}{% if i.quantidade %}<i class="bi bi-check-circle-fill text-success"></i> completou{% else %}<i class="bi bi-x-circle text-muted"></i> não completou{% endif %}{% endif %}</span>
+      <span class="pts">{{ i.pontos|floatformat:"-2" }}</span>
+    </div>
+    {% endfor %}
+    <div class="calculo-linha soma"><span class="nome">Soma dos parâmetros</span><span class="conta"></span><span class="pts">{{ registro.soma|floatformat:"-2" }}</span></div>
+  </div>
+  <div class="calculo-formula">
+    <div><span class="rotulo">Fórmula</span><code>{{ registro.formula|default:"soma" }}</code></div>
+    <div><span class="rotulo">Com os valores</span><code>{{ registro.formula_com_valores }}</code></div>
+  </div>
+  <div class="calculo-total"><span>Nota da rodada</span><strong>{{ registro.pontos|floatformat:"-2" }}</strong></div>
+  <div class="calculo-meta">
+    <span class="{% if registro.estourou_tempo %}text-danger fw-semibold{% endif %}"><i class="bi bi-stopwatch"></i> {{ registro.tempo_display }} de {{ registro.tempo_maximo_display }}{% if registro.estourou_tempo %} (passou do tempo){% endif %}</span>
+    <span><i class="bi bi-person"></i> {{ registro.juiz.get_full_name|default:registro.juiz.username }}{% if registro.arena %} · {{ registro.arena.nome }}{% endif %}</span>
+    <span><i class="bi bi-clock-history"></i> salva {{ registro.criado_em|date:"d/m H:i" }}</span>
+  </div>
+  {% if registro.observacoes %}<div class="calculo-obs"><i class="bi bi-chat-left-text"></i> {{ registro.observacoes|linebreaksbr }}</div>{% endif %}
+  {% if registro.historico %}
+  <div class="calculo-historico">
+    <div class="fw-semibold small mb-1"><i class="bi bi-pencil-square"></i> Alterada pelo organizador</div>
+    {% for h in registro.historico_display %}<div class="small text-muted">{% if h.em %}{{ h.em|date:"d/m H:i" }} · {% endif %}{{ h.por }}: {{ h.pontos_antes }} → {{ h.pontos_depois }} pts</div>{% endfor %}
+  </div>
+  {% endif %}
+</div>

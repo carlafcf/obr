@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block titulo %}{{ equipe.nome }} · Rodada {{ numero }}{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs"><a href="{% url 'eventos:detalhe' evento.pk %}">{{ evento.nome|truncatechars:40 }}</a><i class="bi bi-chevron-right"></i><a href="{{ voltar_url }}">{{ voltar_texto }}</a></nav>
+    <h1>{{ equipe.nome }} · rodada {{ numero }}</h1>
+    <p class="sub">{{ equipe.escola|default:"" }}{% if registro.arena %} · {{ registro.arena.nome }}{% endif %} · ficha “{{ registro.ficha.nome }}”</p>
+  </div>
+  <div class="acoes"><a class="btn btn-primary" href="{% url 'rodadas:editar' evento.pk modalidade.pk registro.pk %}"><i class="bi bi-pencil"></i> Alterar</a></div>
+</div>
+{% endblock %}
+{% block conteudo %}
+<div class="form-avaliar"><div class="card"><div class="card-body">{% include "rodadas/_calculo.html" %}</div></div></div>
+{% endblock %}

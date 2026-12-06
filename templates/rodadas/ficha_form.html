@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}{% if object %}{{ object.nome }}{% else %}Nova ficha{% endif %} · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs"><a href="{% url 'rodadas:fichas' %}">Fichas de rodada</a></nav>
+    <h1>{% if object %}{{ object.nome }}{% else %}Nova ficha de rodada{% endif %}</h1>
+  </div>
+  <div class="acoes">
+    {% if object %}<button type="button" class="btn btn-light js-duplicar" data-url="{% url 'rodadas:ficha_duplicar' object.pk %}" data-nome="{{ object.nome }}" data-ano-orig="{{ object.ano }}" data-ano="{% if object.ano < ano_atual %}{{ ano_atual }}{% else %}{{ object.ano }}{% endif %}"><i class="bi bi-copy"></i> Copiar</button>{% endif %}
+    <button type="submit" form="form-ficha" class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% with ps=formsets.parametros %}
+<form method="post" id="form-ficha">{% csrf_token %}
+  {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+  <div class="card mb-4"><div class="secao-form"><div class="row g-3">
+    {% include "core/_campo.html" with campo=form.nome col=6 %}
+    {% include "core/_campo.html" with campo=form.ano col=3 %}
+    {% include "core/_campo.html" with campo=form.tempo_maximo col=3 %}
+    <div class="col-md-6">
+      <label class="form-label">Níveis do Resgate <span class="obrigatorio">*</span></label>
+      <div class="chips-escolha">{% for c in form.niveis %}<span>{{ c.tag }}<label for="{{ c.id_for_label }}">{{ c.choice_label }}</label></span>{% endfor %}</div>
+      {% for e in form.niveis.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+    </div>
+    <div class="col-md-6 d-flex align-items-end pb-2">{% include "core/_campo.html" with campo=form.ativo %}</div>
+    {% include "core/_campo.html" with campo=form.descricao col=12 %}
+  </div></div></div>
+
+  <div class="secao-titulo">
+    <div>
+      <h2>Parâmetros de avaliação</h2>
+      <p class="text-muted small mb-0"><strong>Completou ou não</strong>: o juiz marca sim/não. <strong>Quantidade</strong>: o juiz conta com + e − (ex.: cada gap superado).
+        Pontos negativos funcionam como penalidade. Arraste <i class="bi bi-grip-vertical"></i> ou digite o número para mudar a ordem.</p>
+    </div>
+  </div>
+  {{ ps.management_form }}
+  {% if ps.non_form_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ ps.non_form_errors|join:" " }}</div></div>{% endif %}
+  <div class="lista-itens" id="parametros" data-prefix="{{ ps.prefix }}" data-vazio="Nenhum parâmetro ainda. Clique em “Adicionar parâmetro”.">
+    {% for f in ps %}{% include "rodadas/_parametro.html" %}{% endfor %}
+  </div>
+  <button type="button" class="adicionar-grande js-add" data-lista="parametros"><i class="bi bi-plus-lg"></i> Adicionar parâmetro</button>
+  <template id="modelo-parametros">{% include "rodadas/_parametro.html" with f=ps.empty_form novo=True %}</template>
+
+  <div class="secao-titulo mt-5">
+    <div>
+      <h2>Fórmula da nota</h2>
+      <p class="text-muted small mb-0">Clique numa variável para colocá-la na fórmula. Em branco, a nota é a soma de todos os parâmetros.</p>
+    </div>
+  </div>
+  <div class="card"><div class="card-body">
+    <div class="variaveis js-variaveis" data-fixas='{% for k, v in variaveis_fixas.items %}{{ k }}|{{ v }}{% if not forloop.last %};{% endif %}{% endfor %}'></div>
+    {{ form.formula }}
+    {% for e in form.formula.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+    <div class="formula-status js-formula-status"></div>
+    <details class="ajuda-formula">
+      <summary><i class="bi bi-question-circle"></i> Como escrever a fórmula</summary>
+      <ul>
+        <li><code>gap</code> são os <em>pontos</em> do parâmetro (quantidade × pontos); <code>n_gap</code> é a <em>quantidade</em> marcada (0 ou 1 quando é “completou ou não”).</li>
+        <li>Operações: <code>+ - * /</code> e parênteses. Ex.: <code>(soma - penalidade) * 1.2</code>.</li>
+        <li>Funções: <code>min(a, b)</code>, <code>max(a, b)</code>, <code>arred(x, 1)</code> e <code>se(condição, se_sim, se_não)</code>.
+          Ex.: <code>soma * se(n_saida, 1.2, 1)</code> multiplica por 1,2 se a saída foi completada.</li>
+        <li>Comparações: <code>&lt; &lt;= &gt; &gt;= == !=</code>, com <code>e</code> / <code>ou</code>. Ex.: <code>se(tempo &lt;= tempo_max, soma, 0)</code>.</li>
+        <li>Use ponto para decimais: <code>1.5</code>.</li>
+      </ul>
+    </details>
+  </div></div>
+
+  <div class="barra-salvar">
+    <span><i class="bi bi-pencil-square"></i> Você tem alterações não salvas</span>
+    <div class="d-flex gap-2">
+      <a href="" class="btn btn-light btn-sm">Descartar</a>
+      <button class="btn btn-primary btn-sm"><i class="bi bi-check-lg"></i> Salvar</button>
+    </div>
+  </div>
+</form>
+{% endwith %}
+{% include "core/_modal_duplicar.html" with titulo="Copiar ficha" texto="A cópia leva os parâmetros, o tempo máximo e a fórmula." com_ano=True %}
+{% endblock %}
+{% block scripts %}
+<script src="{% static 'vendor/sortable/Sortable.min.js' %}"></script>
+<script src="{% static 'js/editor_itens.js' %}"></script>
+<script src="{% static 'js/formula.js' %}"></script>
+<script src="{% static 'js/ficha.js' %}"></script>
+{% endblock %}

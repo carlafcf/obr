@@ -62,6 +62,7 @@ cronograma/    gerador de cronograma, validação de conflitos, ajuste manual, e
 entrevistas/   formulários de entrevista e perguntas (cadastrados pelo admin)
 pontuacao/     regras de nota final (componentes, pesos, agregação, desempate)
 avaliacoes/    avaliações preenchidas pelos avaliadores (entrevistas) e painel de resultados
+rodadas/       fichas de rodada do Resgate (parâmetros, fórmula), pontuação pelos juízes e resultados
 templates/     telas (Bootstrap 5 + tema próprio em static/css/tema.css; tudo servido localmente)
 tests/         testes automatizados
 ```
@@ -82,6 +83,15 @@ tests/         testes automatizados
   e responde o formulário (pensado para celular). Pode salvar rascunho; ao **Enviar**, as perguntas obrigatórias
   são exigidas e o sistema abre a próxima equipe. As respostas também ficam guardadas no aparelho até serem salvas.
   A avaliação guarda o texto e os pontos de cada pergunta, então editar o formulário depois não muda o histórico.
+- **Fichas de rodada (Resgate)** (Administração → Fichas de rodada): o admin cria os parâmetros de avaliação
+  (ex.: Gap), cada um do tipo *completou ou não* ou *quantidade (+/−)*, com os pontos, o tempo máximo da rodada e
+  uma fórmula opcional (`soma`, os pontos de cada parâmetro, `n_<parametro>` para a quantidade, `tempo`, `tempo_max`,
+  `min`, `max`, `arred` e `se(condição, sim, não)`). A ficha pode ser copiada para outro ano.
+- **Pontuação das rodadas**: cada arena tem juízes (pessoas marcadas como avaliador). O juiz abre a arena em
+  *Avaliar*, escolhe a equipe/rodada e usa o cronômetro (crescente, com pausa e ajuste) e os botões. A nota é
+  calculada ao vivo; ao salvar, aparece o cálculo para confirmar. Depois de salva, só os organizadores do evento
+  (e o admin) alteram, e a alteração fica no histórico. O painel *Rodadas* da modalidade mostra todas as notas,
+  como cada uma foi calculada e exporta para Excel.
 - **Resultados das entrevistas** (botão *Entrevistas* na modalidade): progresso por sala, situação de cada
   avaliador por equipe, nota = média das avaliações enviadas, alerta quando os avaliadores divergem em 20 pontos
   percentuais ou mais, detalhe por pergunta, devolução para rascunho e exportação para Excel.

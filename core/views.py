@@ -28,13 +28,15 @@ def inicio(request):
         "equipes": Equipe.objects.filter(modalidade_evento__evento__in=eventos).count(),
         "salas": salas.count(),
     }
-    return render(request, "core/inicio.html", {"eventos": eventos, "salas": salas, "numeros": numeros})
+    arenas = usuario.arenas_julgadas.select_related("modalidade_evento__evento")
+    return render(request, "core/inicio.html", {"eventos": eventos, "salas": salas, "arenas": arenas, "numeros": numeros})
 
 
 @login_required
 def administracao(request):
     from entrevistas.models import FormularioEntrevista
     from pontuacao.models import RegraNotaFinal
+    from rodadas.models import FichaRodada
 
     if not request.user.eh_admin:
         raise PermissionDenied
@@ -43,6 +45,8 @@ def administracao(request):
          "Organizadores, avaliadores e pedidos de acesso"),
         (reverse("entrevistas:lista"), "bi-ui-checks", "Formulários", FormularioEntrevista.objects.count(),
          "Perguntas de entrevista por modalidade"),
+        (reverse("rodadas:fichas"), "bi-clipboard2-check", "Fichas de rodada", FichaRodada.objects.count(),
+         "Parâmetros e fórmula das rodadas do Resgate"),
         (reverse("pontuacao:lista"), "bi-calculator", "Regras de nota", RegraNotaFinal.objects.count(),
          "Como a nota final é composta"),
         (reverse("eventos:lista"), "bi-calendar-event", "Eventos", Evento.objects.count(),

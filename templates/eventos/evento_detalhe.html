@@ -53,12 +53,14 @@
           <ul class="lista-detalhes">
             <li><i class="bi bi-arrow-repeat"></i>{{ m.num_rodadas }} {{ m.nome_rodada|lower }}{{ m.num_rodadas|pluralize:"s" }} de {{ m.duracao_rodada_min }} min</li>
             {% if m.tem_entrevista %}<li><i class="bi bi-chat-square-text"></i>Entrevista de {{ m.duracao_entrevista_min }} min{% if m.formulario %} · {{ m.formulario.nome }}{% endif %}</li>{% endif %}
+            {% if m.ficha_rodada %}<li><i class="bi bi-clipboard2-check"></i>Ficha: {{ m.ficha_rodada.nome }}</li>{% endif %}
             <li><i class="bi bi-calculator"></i>{% if m.regra %}{{ m.regra.descricao_formula }}{% else %}Sem regra de nota definida{% endif %}</li>
           </ul>
         </div>
         <div class="card-footer d-flex flex-wrap gap-2">
           <a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'equipes:lista' evento.pk m.pk %}"><i class="bi bi-people"></i> Equipes</a>
           <a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'cronograma:modalidade' evento.pk m.pk %}"><i class="bi bi-clock"></i> Cronograma</a>
+          {% if m.modalidade == 'resgate' %}<a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'rodadas:resultados' evento.pk m.pk %}"><i class="bi bi-flag"></i> Rodadas</a>{% endif %}
           {% if m.tem_entrevista %}<a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'avaliacoes:resultados' evento.pk m.pk %}"><i class="bi bi-clipboard-data"></i> Entrevistas</a>{% endif %}
         </div>
       </div>

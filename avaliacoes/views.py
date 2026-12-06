@@ -50,6 +50,8 @@ class MinhasSalas(LoginRequiredMixin, TemplateView):
             salas.append({"sala": sala, "total": total, "enviadas": enviadas,
                           "pct": round(enviadas / total * 100) if total else 0})
         ctx["salas"] = salas
+        from rodadas.views import arenas_do_usuario
+        ctx["arenas"] = arenas_do_usuario(self.request.user)
         return ctx
 
 

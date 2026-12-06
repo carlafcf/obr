@@ -62,11 +62,18 @@
 </section>
 {% endif %}
 
-{% if user.avaliador or salas %}
+{% if user.avaliador or salas or arenas %}
 <section class="secao">
-  <div class="secao-cabeca"><div><h2>Minhas salas de entrevista</h2><p>Salas em que você está como avaliador(a).</p></div></div>
-  {% if salas %}
+  <div class="secao-cabeca"><div><h2>Onde você avalia</h2><p>Arenas em que você é juiz(a) e salas de entrevista em que você é avaliador(a).</p></div></div>
+  {% if salas or arenas %}
   <div class="lista-caixa">
+    {% for a in arenas %}
+    <a class="lista-linha" href="{% url 'rodadas:arena' a.pk %}">
+      <span class="icone-suave"><i class="bi bi-flag"></i></span>
+      <div class="flex-fill"><div class="fw-semibold">{{ a.nome }}</div><div class="small text-muted">{{ a.modalidade_evento }} · {{ a.modalidade_evento.evento }}</div></div>
+      <span class="btn btn-sm btn-primary"><i class="bi bi-stopwatch"></i> Rodadas</span>
+    </a>
+    {% endfor %}
     {% for s in salas %}
     <a class="lista-linha" href="{% url 'avaliacoes:sala' s.pk %}">
       <span class="icone-suave"><i class="bi bi-chat-square-text"></i></span>
@@ -76,7 +83,7 @@
     {% endfor %}
   </div>
   {% else %}
-  <div class="aviso-suave"><i class="bi bi-info-circle"></i> Quando você for designado(a) para uma sala de entrevista, ela aparece aqui.</div>
+  <div class="aviso-suave"><i class="bi bi-info-circle"></i> Quando você for colocado(a) em uma arena ou sala de entrevista, ela aparece aqui.</div>
   {% endif %}
 </section>
 {% endif %}

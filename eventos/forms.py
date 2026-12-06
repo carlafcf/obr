@@ -5,7 +5,9 @@ from django.urls import reverse_lazy
 from core.forms import BootstrapMixin, FormBase
 from core.models import Usuario
 from entrevistas.models import FormularioEntrevista
+from core.choices import Modalidade
 from pontuacao.models import RegraNotaFinal
+from rodadas.models import FichaRodada
 
 from .models import Arena, Evento, ModalidadeEvento, SalaEntrevista
 from .municipios import UF_CHOICES, cidades
@@ -75,6 +77,8 @@ class ModalidadeEventoForm(FormBase):
         self.fields["regra"].queryset = RegraNotaFinal.objects.filter(ativo=True)
         self.fields["formulario"].help_text = "Em branco: o sistema escolhe o formulário ativo mais recente."
         self.fields["regra"].help_text = "Em branco: o sistema escolhe a regra ativa mais recente."
+        self.fields["ficha_rodada"].queryset = FichaRodada.objects.filter(ativo=True)
+        self.fields["ficha_rodada"].help_text = "Resgate. Em branco: o sistema escolhe a ficha ativa mais recente do nível."
         if evento is not None:
             if not self.instance.pk:
                 self.fields["data"].initial = evento.data_inicio
@@ -113,45 +117,69 @@ class ModalidadeEventoForm(FormBase):
                 ),
                 None,
             )
+        if m.modalidade != Modalidade.RESGATE:
+            m.ficha_rodada = None
+        elif not m.ficha_rodada_id:
+            m.ficha_rodada = next(
+                (f for f in FichaRodada.objects.filter(ativo=True, modalidade=m.modalidade).order_by("-ano")
+                 if f.vale_para(m.nivel)),
+                None,
+            )
         if commit:
             m.save()
         return m
 
 
-class ArenaForm(BootstrapMixin, forms.ModelForm):
+class _ComAvaliadoresMixin:
+    """Campo de pessoas (avaliadores da sala / juízes da arena): só quem um organizador marcou como
+    avaliador(a). Quem já está no lugar continua aparecendo, para não sumir se for desmarcado depois."""
+
+    campo_pessoas = "avaliadores"
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        nome = self.campo_pessoas
+        permitidos = Q(avaliador=True, is_active=True)
+        if self.instance.pk:
+            permitidos |= Q(pk__in=getattr(self.instance, nome).values("pk"))
+        self.fields[nome].queryset = Usuario.objects.filter(permitidos).distinct().order_by("first_name", "username")
+        self.fields[nome].widget.attrs.update(
+            {"class": "form-select", "data-tom": "multi", "data-placeholder": "Buscar avaliador(a)…"}
+        )
+
+    def _validar_pessoas(self):
+        nome = self.campo_pessoas
+        escolhidos = self.cleaned_data[nome]
+        ja = set(getattr(self.instance, nome).values_list("pk", flat=True)) if self.instance.pk else set()
+        invalidos = [u for u in escolhidos if not u.avaliador and u.pk not in ja]
+        if invalidos:
+            raise forms.ValidationError(
+                "Não marcado(s) como avaliador(a): " + ", ".join(str(u) for u in invalidos) + "."
+            )
+        return escolhidos
+
+
+class ArenaForm(_ComAvaliadoresMixin, BootstrapMixin, forms.ModelForm):
+    juizes = UsuarioPorNomeField(queryset=Usuario.objects.none(), required=False, label="Juízes")
+    campo_pessoas = "juizes"
+
     class Meta:
         model = Arena
-        fields = ["nome"]
+        fields = ["nome", "juizes"]
+
+    def clean_juizes(self):
+        return self._validar_pessoas()
 
 
-class SalaForm(BootstrapMixin, forms.ModelForm):
+class SalaForm(_ComAvaliadoresMixin, BootstrapMixin, forms.ModelForm):
     avaliadores = UsuarioPorNomeField(queryset=Usuario.objects.none(), required=False)
 
     class Meta:
         model = SalaEntrevista
         fields = ["nome", "avaliadores"]
 
-    def __init__(self, *args, **kwargs):
-        super().__init__(*args, **kwargs)
-        # Só quem um organizador marcou como avaliador(a). Quem já está na sala continua aparecendo,
-        # para não sumir da lista se for desmarcado depois.
-        permitidos = Q(avaliador=True, is_active=True)
-        if self.instance.pk:
-            permitidos |= Q(pk__in=self.instance.avaliadores.values("pk"))
-        self.fields["avaliadores"].queryset = Usuario.objects.filter(permitidos).distinct().order_by("first_name", "username")
-        self.fields["avaliadores"].widget.attrs.update(
-            {"class": "form-select", "data-tom": "multi", "data-placeholder": "Buscar avaliador(a)…"}
-        )
-
     def clean_avaliadores(self):
-        escolhidos = self.cleaned_data["avaliadores"]
-        ja_na_sala = set(self.instance.avaliadores.values_list("pk", flat=True)) if self.instance.pk else set()
-        invalidos = [u for u in escolhidos if not u.avaliador and u.pk not in ja_na_sala]
-        if invalidos:
-            raise forms.ValidationError(
-                "Não marcado(s) como avaliador(a): " + ", ".join(str(u) for u in invalidos) + "."
-            )
-        return escolhidos
+        return self._validar_pessoas()
 
 
 ArenaFormSet = forms.inlineformset_factory(ModalidadeEvento, Arena, form=ArenaForm, extra=2, can_delete=True)

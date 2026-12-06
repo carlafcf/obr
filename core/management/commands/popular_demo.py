@@ -14,6 +14,32 @@ from entrevistas.models import FormularioEntrevista, Pergunta
 from equipes.models import Equipe
 from eventos.models import Arena, Evento, ModalidadeEvento, SalaEntrevista
 from pontuacao.models import ComponenteNota, CriterioDesempate, RegraNotaFinal, TipoDesempate
+from rodadas.formula import gerar_codigo
+from rodadas.models import FichaRodada, Parametro
+
+# Parâmetros de exemplo (não são os oficiais): (nome, tipo, pontos, máximo, orientação)
+PARAMETROS_EXEMPLO = [
+    ("Gap", "contador", 10, None, "Cada gap superado"),
+    ("Obstáculo", "contador", 15, None, "Cada obstáculo contornado"),
+    ("Redutor de velocidade", "contador", 5, None, ""),
+    ("Rampa", "contador", 10, 2, "Subida ou descida completa"),
+    ("Vítima resgatada", "contador", 30, 3, "Vítima colocada na área de resgate"),
+    ("Saída da arena", "marcar", 20, None, "Saiu da arena pela saída correta"),
+    ("Falha de progresso", "contador", -5, None, "Cada vez que a equipe pediu para reiniciar"),
+]
+
+
+def criar_ficha_exemplo(ano):
+    ficha, criada = FichaRodada.objects.get_or_create(
+        nome=f"Ficha Resgate {ano} (exemplo)", ano=ano,
+        defaults={"niveis": NIVEIS_POR_MODALIDADE[Modalidade.RESGATE], "tempo_maximo": 480,
+                  "formula": "max(soma, 0)"},
+    )
+    if criada:
+        for i, (nome, tipo, pontos, maximo, desc) in enumerate(PARAMETROS_EXEMPLO, start=1):
+            Parametro.objects.create(ficha=ficha, ordem=i, nome=nome, codigo=gerar_codigo(nome), tipo=tipo,
+                                     pontos=pontos, maximo=maximo, descricao=desc)
+    return ficha
 
 SENHA = "obr12345"
 
@@ -104,6 +130,8 @@ class Command(BaseCommand):
                     tipo=Pergunta.Tipo.TEXTO, obrigatoria=False,
                 )
 
+        ficha = criar_ficha_exemplo(ano)
+
         # Evento de exemplo.
         dia = datetime.date.today() + datetime.timedelta(days=30)
         evento = Evento.objects.filter(organizadores=org).first()
@@ -131,10 +159,12 @@ class Command(BaseCommand):
                     num_rodadas=1 if artistica_ else 3, duracao_rodada_min=15 if artistica_ else 8,
                     formulario=FormularioEntrevista.objects.get(modalidade=modalidade, ano=ano, nome__startswith="Entrevista"),
                     regra=artistica if artistica_ else resgate,
+                    ficha_rodada=None if artistica_ else ficha,
                 )
                 m.save()
                 for a in range(1, n_arenas + 1):
-                    Arena.objects.create(modalidade_evento=m, nome=f"{m.nome_arena} {a}")
+                    arena = Arena.objects.create(modalidade_evento=m, nome=f"{m.nome_arena} {a}")
+                    arena.juizes.add(avaliadores[(a + 3) % 8])
                 for s in range(1, 3):
                     sala = SalaEntrevista.objects.create(modalidade_evento=m, nome=f"Sala {m} – {s}")
                     sala.avaliadores.add(*avaliadores[idx_av % 8 : idx_av % 8 + 2])

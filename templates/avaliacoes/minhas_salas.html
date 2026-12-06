@@ -2,11 +2,34 @@
 {% block titulo %}Avaliar · OBR Prática{% endblock %}
 {% block cabecalho %}
 <div class="page-header">
-  <div><h1>Avaliar</h1><p class="sub">Escolha a sala em que você está avaliando.</p></div>
+  <div><h1>Avaliar</h1><p class="sub">Escolha a arena ou a sala em que você está avaliando.</p></div>
 </div>
 {% endblock %}
 {% block conteudo %}
+{% if arenas %}
+<h2 class="h5 mb-3">Arenas · rodadas</h2>
+<div class="grade-salas mb-4">
+  {% for a in arenas %}
+  <a class="cartao-sala" href="{% url 'rodadas:arena' a.arena.pk %}">
+    <div class="d-flex align-items-center gap-3">
+      <span class="mod-icone mod-{{ a.arena.modalidade_evento.modalidade }}"><i class="bi bi-flag"></i></span>
+      <div class="flex-fill min-w-0">
+        <div class="fw-semibold">{{ a.arena.nome }} · {{ a.arena.modalidade_evento }}</div>
+        <div class="small text-muted text-truncate">{{ a.arena.modalidade_evento.evento }}</div>
+      </div>
+      <i class="bi bi-chevron-right text-muted"></i>
+    </div>
+    <div class="progresso-linha">
+      <div class="barra-progresso"><span style="width: {{ a.pct }}%"></span></div>
+      <small><strong>{{ a.feitas }}</strong> de {{ a.total }} rodada{{ a.total|pluralize }}</small>
+    </div>
+    <div class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ a.arena.modalidade_evento.data|date:"d/m/Y" }} · {{ a.arena.modalidade_evento.hora_inicio|time:"H:i" }}–{{ a.arena.modalidade_evento.hora_fim|time:"H:i" }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% endif %}
 {% if salas %}
+{% if arenas %}<h2 class="h5 mb-3">Salas · entrevistas</h2>{% endif %}
 <div class="grade-salas">
   {% for s in salas %}
   <a class="cartao-sala" href="{% url 'avaliacoes:sala' s.sala.pk %}">
@@ -26,11 +49,11 @@
   </a>
   {% endfor %}
 </div>
-{% else %}
+{% elif not arenas %}
 <div class="card"><div class="vazio-estado">
   <div class="icone-suave"><i class="bi bi-door-open"></i></div>
   <h3>Nenhuma sala por enquanto</h3>
-  <p class="small">Quando o organizador colocar você em uma sala de entrevista, ela aparece aqui.</p>
+  <p class="small">Quando o organizador colocar você em uma arena ou sala de entrevista, ela aparece aqui.</p>
 </div></div>
 {% endif %}
 {% endblock %}

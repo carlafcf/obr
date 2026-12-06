@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block titulo %}{{ arena.nome }} · Avaliar{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs">{% if eh_juiz %}<a href="{% url 'avaliacoes:minhas_salas' %}">Avaliar</a>{% else %}<a href="{% url 'rodadas:resultados' evento.pk modalidade.pk %}">Rodadas</a>{% endif %}<i class="bi bi-chevron-right"></i><span>{{ modalidade }}</span></nav>
+    <h1>{{ arena.nome }}</h1>
+    <p class="sub">{{ modalidade }} · {{ evento.cidade }}/{{ evento.uf }} · {{ modalidade.data|date:"d/m" }}</p>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if not ficha %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i><div>Esta modalidade ainda não tem ficha de rodada. Avise o organizador.</div></div>
+{% endif %}
+<div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+  <div class="flex-fill">
+    <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">Rodadas pontuadas nesta arena</span><span class="text-muted">{{ feitas }} de {{ total }}</span></div>
+    <div class="barra-progresso grande"><span style="width: {{ pct }}%"></span></div>
+  </div>
+  {% if proxima and ficha %}
+  <a class="btn btn-primary btn-grande flex-fill flex-sm-grow-0 justify-content-center" href="{% url 'rodadas:pontuar' arena.pk proxima.equipe.pk proxima.numero %}">
+    <i class="bi bi-play-fill"></i> {{ proxima.equipe.nome|truncatechars:22 }} · R{{ proxima.numero }}</a>
+  {% elif total and not proxima %}<span class="chip chip-sucesso"><i class="bi bi-check2-all"></i> Tudo pontuado</span>{% endif %}
+</div></div>
+
+{% if not tem_cronograma and itens %}
+<div class="aviso-suave mb-3"><i class="bi bi-info-circle"></i> O cronograma ainda não foi gerado: aparecem todas as equipes, rodada por rodada.</div>
+{% endif %}
+
+<div class="lista-caixa mb-3">
+  {% for i in itens %}
+  <a class="lista-linha linha-equipe {% if proxima and proxima.equipe.pk == i.equipe.pk and proxima.numero == i.numero %}proxima{% endif %}" href="{% if ficha or i.registro %}{% url 'rodadas:pontuar' arena.pk i.equipe.pk i.numero %}{% else %}#{% endif %}">
+    <span class="hora-equipe">{% if i.slot %}{{ i.slot.inicio|time:"H:i" }}{% else %}R{{ i.numero }}{% endif %}</span>
+    <div class="flex-fill min-w-0">
+      <div class="fw-semibold text-truncate">{{ i.equipe.nome }}</div>
+      <div class="small text-muted text-truncate">Rodada {{ i.numero }}{% if i.equipe.escola %} · {{ i.equipe.escola }}{% endif %}</div>
+    </div>
+    {% if i.registro %}<span class="chip chip-sucesso"><i class="bi bi-check2"></i> {{ i.registro.pontos|floatformat:"-2" }} pts</span>
+    {% else %}<span class="chip">Pendente</span>{% endif %}
+    <i class="bi bi-chevron-right text-muted"></i>
+  </a>
+  {% empty %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-people"></i></div><h3>Nenhuma equipe</h3></div>
+  {% endfor %}
+</div>
+
+{% if ficha and equipes %}
+<details class="card outra-equipe"><summary class="card-body"><i class="bi bi-shuffle me-2"></i>Pontuar outra equipe ou rodada (fora da ordem)</summary>
+  <form method="post" class="card-body pt-0 d-flex flex-wrap gap-2">{% csrf_token %}
+    <select name="equipe" class="form-select flex-fill" data-tom="single" required><option value="">Equipe…</option>{% for e in equipes %}<option value="{{ e.pk }}">{{ e.nome }}</option>{% endfor %}</select>
+    <select name="numero" class="form-select" style="max-width: 9rem">{% for n in rodadas %}<option value="{{ n }}">Rodada {{ n }}</option>{% endfor %}</select>
+    <button class="btn btn-primary">Abrir ficha</button>
+  </form>
+</details>
+{% endif %}
+{% endblock %}

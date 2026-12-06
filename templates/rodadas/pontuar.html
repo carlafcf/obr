@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}{{ equipe.nome }} · Rodada {{ numero }}{% endblock %}
+{% block classe_corpo %}pagina-avaliar{% endblock %}
+{% block cabecalho %}
+<div class="avaliar-topo">
+  <nav class="crumbs"><a href="{{ voltar_url }}"><i class="bi bi-arrow-left me-1" style="font-size:.8rem;color:inherit"></i>{{ voltar_texto }}</a><i class="bi bi-dot"></i><span>{{ modalidade }}</span></nav>
+  <div class="d-flex align-items-start gap-2">
+    <div class="flex-fill min-w-0">
+      <h1 class="avaliar-equipe">{{ equipe.nome }}</h1>
+      <p class="sub mb-0">Rodada {{ numero }}{% if arena %} · {{ arena.nome }}{% endif %}{% if slot %} · {{ slot.inicio|time:"H:i" }}{% endif %}{% if equipe.escola %} · {{ equipe.escola }}{% endif %}</p>
+    </div>
+    {% if editando %}<span class="chip chip-alerta"><i class="bi bi-pencil"></i> Alterando</span>
+    {% elif registro %}<span class="chip chip-sucesso"><i class="bi bi-check2"></i> Salva</span>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if somente_leitura %}
+  {# Rodada já salva: o juiz só vê o cálculo. #}
+  <script>try { localStorage.removeItem("{{ chave|escapejs }}"); } catch (e) {}</script>
+  <div class="form-avaliar">
+    {% if not salvo %}<div class="alert alert-info"><i class="bi bi-lock"></i><div>Esta rodada já foi salva. Só o organizador do evento pode alterar.</div></div>{% endif %}
+    <div class="card"><div class="card-body">{% include "rodadas/_calculo.html" %}</div></div>
+    <div class="d-flex flex-wrap gap-2 mt-2">
+      <a class="btn btn-light flex-fill justify-content-center" href="{{ voltar_url }}"><i class="bi bi-list-ul"></i> {{ arena.nome }}</a>
+      {% if proxima %}<a class="btn btn-primary flex-fill justify-content-center" href="{% url 'rodadas:pontuar' arena.pk proxima.equipe.pk proxima.numero %}"><i class="bi bi-arrow-right"></i> Próxima: {{ proxima.equipe.nome|truncatechars:20 }} · R{{ proxima.numero }}</a>{% endif %}
+    </div>
+  </div>
+{% else %}
+{% if erros %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{% for e in erros %}{{ e }}<br>{% endfor %}</div></div>{% endif %}
+{% if editando %}<div class="alert alert-warning"><i class="bi bi-pencil-square"></i><div>Você está alterando uma rodada já salva por {{ registro.juiz.get_full_name|default:registro.juiz.username }}. A alteração fica registrada no histórico.</div></div>{% endif %}
+
+<form method="post" class="form-avaliar js-ficha" novalidate data-chave="{{ chave }}" data-tempo-max="{{ ficha.tempo_maximo }}"
+      data-formula="{{ ficha.formula }}" data-editando="{% if editando %}1{% endif %}">
+  {% csrf_token %}
+  <input type="hidden" name="tempo" value="{{ tempo }}" class="js-tempo">
+  <script type="application/json" class="js-parametros">{{ parametros_json|safe }}</script>
+
+  <section class="cronometro js-cronometro" aria-label="Cronômetro">
+    <div class="crono-visor">
+      <button type="button" class="crono-tempo js-crono-tempo" title="Toque para ajustar o tempo">0:00</button>
+      <div class="crono-max">de <strong>{{ ficha.tempo_maximo_display }}</strong></div>
+    </div>
+    <div class="crono-barra"><span class="js-crono-barra"></span></div>
+    <div class="crono-ajuste js-crono-ajuste" hidden>
+      <label class="small text-muted" for="ajuste-tempo">Ajustar tempo (min:seg)</label>
+      <div class="d-flex gap-2"><input id="ajuste-tempo" class="form-control js-ajuste-input" inputmode="numeric" placeholder="3:25"><button type="button" class="btn btn-light js-ajuste-ok">OK</button></div>
+    </div>
+    <div class="crono-botoes">
+      <button type="button" class="btn btn-crono js-crono-iniciar"><i class="bi bi-play-fill"></i> <span>Iniciar</span></button>
+      <button type="button" class="btn btn-light js-crono-zerar" title="Zerar"><i class="bi bi-arrow-counterclockwise"></i></button>
+    </div>
+  </section>
+
+  {% for it in itens_ficha %}
+  {% with p=it.p %}
+  <section class="param {% if p.eh_contador %}param-contador{% else %}param-marcar{% endif %}" data-id="{{ p.pk }}">
+    <input type="hidden" name="q{{ p.pk }}" value="{{ it.qtd }}" class="js-qtd">
+    <div class="param-info">
+      <div class="param-nome">{{ p.nome }}</div>
+      <div class="param-sub">{% if p.eh_contador %}{{ p.pontos|floatformat:"-2" }} pts cada{% if p.maximo %} · máx. {{ p.maximo }}{% endif %}{% else %}{{ p.pontos|floatformat:"-2" }} pts{% endif %}{% if p.descricao %} · {{ p.descricao }}{% endif %}</div>
+    </div>
+    {% if p.eh_contador %}
+    <div class="contador-qtd">
+      <button type="button" class="contador-btn js-menos" aria-label="Menos um {{ p.nome }}"><i class="bi bi-dash-lg"></i></button>
+      <output class="contador-valor js-valor">{{ it.qtd }}</output>
+      <button type="button" class="contador-btn mais js-mais" aria-label="Mais um {{ p.nome }}"><i class="bi bi-plus-lg"></i></button>
+    </div>
+    {% else %}
+    <button type="button" class="marcar js-marcar" aria-pressed="{% if it.qtd %}true{% else %}false{% endif %}">
+      <i class="bi bi-check-lg"></i><span class="js-marcar-texto">{% if it.qtd %}Completou{% else %}Não completou{% endif %}</span>
+    </button>
+    {% endif %}
+    <div class="param-pts js-pts">0</div>
+  </section>
+  {% endwith %}
+  {% empty %}
+  <div class="aviso-suave"><i class="bi bi-info-circle"></i> A ficha não tem parâmetros. Peça ao administrador para cadastrá-los.</div>
+  {% endfor %}
+
+  <section class="q-cartao">
+    <label class="q-texto mb-2 d-block" for="observacoes">Observações <span class="text-muted fw-normal small">(opcional)</span></label>
+    <textarea class="form-control" id="observacoes" name="observacoes" rows="2" placeholder="Ex.: robô reiniciado na 2ª tentativa">{{ observacoes }}</textarea>
+  </section>
+
+  <details class="card ver-calculo js-ver-calculo">
+    <summary class="card-body"><i class="bi bi-calculator"></i> Ver como a nota está sendo calculada</summary>
+    <div class="card-body pt-0 js-calculo-ao-vivo"></div>
+  </details>
+
+  <div class="barra-avaliar">
+    <div class="barra-avaliar-in">
+      <div class="parcial">
+        <div><strong class="js-total">0</strong><span> pts</span></div>
+        <small class="js-resumo">soma 0</small>
+      </div>
+      <button type="button" class="btn btn-primary js-salvar"><i class="bi bi-check-lg"></i> {% if editando %}Salvar alteração{% else %}Salvar rodada{% endif %}</button>
+    </div>
+  </div>
+
+  <div class="modal fade" id="modal-confirmar" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-body p-4">
+          <h2 class="h5 mb-1">Confirmar {{ equipe.nome }} · rodada {{ numero }}</h2>
+          <p class="text-muted small mb-3">{% if editando %}A nota antiga ({{ registro.pontos|floatformat:"-2" }} pts) será substituída e a alteração fica no histórico.{% else %}Depois de salvar, só o organizador do evento poderá alterar.{% endif %}</p>
+          <div class="js-calculo-confirmar"></div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">Voltar</button>
+          <button class="btn btn-primary"><i class="bi bi-check-lg"></i> Confirmar e salvar</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</form>
+{% endif %}
+{% endblock %}
+{% block scripts %}{% if not somente_leitura %}<script src="{% static 'js/formula.js' %}"></script><script src="{% static 'js/pontuar.js' %}"></script>{% endif %}{% endblock %}

@@ -140,6 +140,10 @@ class ModalidadeEvento(models.Model):
         "pontuacao.RegraNotaFinal", on_delete=models.PROTECT, null=True, blank=True,
         verbose_name="regra de nota final",
     )
+    ficha_rodada = models.ForeignKey(
+        "rodadas.FichaRodada", on_delete=models.PROTECT, null=True, blank=True,
+        verbose_name="ficha de rodada", help_text="Parâmetros que o juiz marca em cada rodada (Resgate).",
+    )
 
     class Meta:
         verbose_name = "modalidade do evento"
@@ -182,6 +186,10 @@ class ModalidadeEvento(models.Model):
             self.regra.modalidade != self.modalidade or not self.regra.vale_para(self.nivel)
         ):
             erros["regra"] = "A regra escolhida não é desta modalidade/nível."
+        if self.ficha_rodada_id and (
+            self.ficha_rodada.modalidade != self.modalidade or not self.ficha_rodada.vale_para(self.nivel)
+        ):
+            erros["ficha_rodada"] = "A ficha escolhida não é desta modalidade/nível."
         if erros:
             raise ValidationError(erros)
 
@@ -209,6 +217,8 @@ class Arena(models.Model):
 
     modalidade_evento = models.ForeignKey(ModalidadeEvento, on_delete=models.CASCADE, related_name="arenas")
     nome = models.CharField(max_length=100)
+    juizes = models.ManyToManyField(settings.AUTH_USER_MODEL, related_name="arenas_julgadas", blank=True,
+                                    verbose_name="juízes")
 
     class Meta:
         verbose_name = "arena / palco"
