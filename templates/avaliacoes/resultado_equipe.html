@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% block titulo %}{{ equipe.nome }} · Entrevista{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs"><a href="{% url 'eventos:detalhe' evento.pk %}">{{ evento.nome|truncatechars:40 }}</a><i class="bi bi-chevron-right"></i><a href="{% url 'avaliacoes:resultados' evento.pk modalidade.pk %}">Entrevistas · {{ modalidade }}</a></nav>
+    <h1>{{ equipe.nome }}</h1>
+    <p class="sub">{{ equipe.escola|default:"" }}{% if linha.sala %} · {{ linha.sala.nome }}{% endif %}{% if linha.hora %} · {{ linha.hora|time:"H:i" }}{% endif %}</p>
+  </div>
+  <div class="nota-destaque">
+    {% if linha.media is not None %}<strong>{{ linha.media|floatformat:"-2" }}</strong><span>/ {{ linha.maximo|floatformat:"-2" }} pts · {{ linha.percentual|floatformat:0 }}%</span>
+    <small>média de {{ linha.enviadas|length }} avaliaç{{ linha.enviadas|length|pluralize:"ão,ões" }} enviada{{ linha.enviadas|length|pluralize }}</small>
+    {% else %}<strong>—</strong><small>nenhuma avaliação enviada</small>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if linha.divergente %}
+<div class="alert alert-warning"><i class="bi bi-arrows-expand"></i><div>As notas dos avaliadores diferem em <strong>{{ linha.amplitude|floatformat:0 }} pontos percentuais</strong>. Vale conversar com a sala antes de fechar o resultado.</div></div>
+{% endif %}
+
+<div class="grade-avaliadores mb-4">
+  {% for u, st, a in linha.situacao_avaliadores %}
+  <div class="cartao-avaliador st-{{ st }}">
+    <span class="avatar avatar-lista">{{ u.iniciais }}</span>
+    <div class="flex-fill min-w-0">
+      <div class="fw-semibold text-truncate">{{ u.get_full_name|default:u.username }}</div>
+      <div class="small text-muted">{% if st == 'enviada' %}Enviada {{ a.enviada_em|date:"H:i" }}{% elif st == 'rascunho' %}Rascunho · {{ a.atualizada_em|date:"H:i" }}{% else %}Ainda não avaliou{% endif %}</div>
+    </div>
+    {% if a %}<div class="text-end"><div class="nota-valor">{{ a.total|floatformat:"-2" }}</div><div class="nota-pct">{{ a.percentual|floatformat:0 }}%</div></div>{% endif %}
+    {% if st == 'enviada' %}
+    <form method="post" action="{% url 'avaliacoes:reabrir' evento.pk modalidade.pk a.pk %}" onsubmit="return confirm('Devolver esta avaliação para rascunho? Ela deixa de contar na média até ser enviada de novo.');">{% csrf_token %}
+      <button class="btn-icone" title="Devolver para rascunho"><i class="bi bi-arrow-counterclockwise"></i></button></form>
+    {% endif %}
+  </div>
+  {% empty %}
+  <div class="aviso-suave"><i class="bi bi-info-circle"></i> Esta equipe ainda não tem sala nem avaliações.</div>
+  {% endfor %}
+</div>
+
+{% if perguntas %}
+<div class="card">
+  <div class="card-header">Respostas por pergunta</div>
+  <div class="table-responsive"><table class="table tabela tabela-respostas tabela-cartoes">
+    <thead><tr><th>Pergunta</th>{% for a in avaliacoes %}<th class="text-center" title="{{ a.avaliador.get_full_name }}">{{ a.avaliador.first_name|default:a.avaliador.username }}{% if not a.enviada %} <i class="bi bi-pencil small" title="rascunho"></i>{% endif %}</th>{% endfor %}<th class="text-end">Média</th></tr></thead>
+    <tbody>
+      {% for p in perguntas %}
+      <tr>
+        <td class="col-pergunta cel-principal"><span class="q-num pequeno">{{ p.ordem }}</span> {{ p.texto }}{% if p.tipo != 'texto' %}<div class="small text-muted">até {{ p.pontos_max|floatformat:"-2" }} pts</div>{% endif %}</td>
+        {% for a, r in p.celulas %}
+        <td class="{% if p.tipo == 'texto' %}col-texto{% else %}text-center{% endif %}" data-rotulo="{{ a.avaliador.first_name|default:a.avaliador.username }}">
+          {% if r and r.respondida %}{% if p.tipo == 'texto' %}<span class="small">{{ r.texto|linebreaksbr }}</span>{% else %}<div class="fw-semibold">{{ r.exibir }}</div>{% if p.tipo != 'escala' %}<div class="small text-muted">{{ r.pontos|floatformat:"-2" }} pts</div>{% endif %}{% endif %}{% else %}<span class="text-muted">—</span>{% endif %}
+        </td>
+        {% endfor %}
+        <td class="text-end fw-semibold" data-rotulo="Média">{% if p.media is not None %}{{ p.media|floatformat:"-2" }}{% endif %}</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+    <tfoot><tr><th>Total</th>{% for a in avaliacoes %}<th class="text-center" data-rotulo="{{ a.avaliador.first_name|default:a.avaliador.username }}">{{ a.total|floatformat:"-2" }}</th>{% endfor %}<th class="text-end" data-rotulo="Média">{% if linha.media is not None %}{{ linha.media|floatformat:"-2" }}{% endif %}</th></tr></tfoot>
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

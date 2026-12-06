@@ -42,6 +42,7 @@ INSTALLED_APPS = [
     "cronograma",
     "entrevistas",
     "pontuacao",
+    "avaliacoes",
 ]
 
 MIDDLEWARE = [

@@ -68,10 +68,11 @@
   {% if salas %}
   <div class="lista-caixa">
     {% for s in salas %}
-    <div class="lista-linha">
+    <a class="lista-linha" href="{% url 'avaliacoes:sala' s.pk %}">
       <span class="icone-suave"><i class="bi bi-chat-square-text"></i></span>
-      <div><div class="fw-semibold">{{ s.nome }}</div><div class="small text-muted">{{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</div></div>
-    </div>
+      <div class="flex-fill"><div class="fw-semibold">{{ s.nome }}</div><div class="small text-muted">{{ s.modalidade_evento }} · {{ s.modalidade_evento.evento }}</div></div>
+      <span class="btn btn-sm btn-primary"><i class="bi bi-pencil-square"></i> Avaliar</span>
+    </a>
     {% endfor %}
   </div>
   {% else %}

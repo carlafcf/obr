@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+{% block titulo %}Entrevistas · {{ modalidade }} · OBR Prática{% endblock %}
+{% block cabecalho %}
+{% if atualizar %}<meta http-equiv="refresh" content="30">{% endif %}
+<div class="page-header">
+  <div>{% include "equipes/_crumbs.html" %}
+    <h1>Resultados das entrevistas</h1>
+    <p class="sub">{% if formulario %}{{ formulario.nome }} · até {{ formulario.pontuacao_maxima|floatformat:"-2" }} pts. A nota da equipe é a média das avaliações enviadas.{% else %}Sem formulário de entrevista definido.{% endif %}</p>
+  </div>
+  <div class="acoes">
+    <a class="btn btn-light" href="?{% if not atualizar %}auto=1{% endif %}{% for k, v in filtro.items %}{% if v %}&{{ k }}={{ v|urlencode }}{% endif %}{% endfor %}" title="Recarregar a página a cada 30 s">
+      <i class="bi {% if atualizar %}bi-pause-circle{% else %}bi-arrow-repeat{% endif %}"></i> {% if atualizar %}Parar atualização{% else %}Atualizar sozinho{% endif %}</a>
+    <a class="btn btn-light" href="{% url 'avaliacoes:exportar' evento.pk modalidade.pk %}"><i class="bi bi-file-earmark-excel"></i> Excel</a>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+<div class="grade-numeros mb-4">
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-people"></i> Equipes</span><strong>{{ resumo.equipes }}</strong>
+    <small>{{ resumo.completas }} com todas as avaliações</small></div>
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-send-check"></i> Avaliações enviadas</span><strong>{{ resumo.enviadas }}<span> / {{ resumo.esperadas }}</span></strong>
+    <div class="barra-progresso mt-2"><span style="width: {{ resumo.progresso }}%"></span></div></div>
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-hourglass-split"></i> Pendentes</span><strong>{{ resumo.pendentes }}</strong>
+    <small>equipes sem nenhuma avaliação enviada</small></div>
+  <a class="numero-cartao {% if resumo.divergentes %}alerta{% endif %}" href="?situacao=divergente"><span class="rotulo"><i class="bi bi-arrows-expand"></i> Notas divergentes</span><strong>{{ resumo.divergentes }}</strong>
+    <small>avaliadores com ≥ 20 p.p. de diferença</small></a>
+</div>
+
+{% if salas %}
+<div class="secao-cabeca"><div><h2 class="h5 mb-0">Salas</h2></div></div>
+<div class="grade-salas mb-4">
+  {% for s in salas %}
+  <div class="cartao-sala">
+    <div class="d-flex justify-content-between align-items-start gap-2">
+      <div class="min-w-0"><a class="fw-semibold" href="?sala={{ s.sala.pk }}">{{ s.sala.nome }}</a>
+        <div class="small text-muted text-truncate">{% for a in s.sala.avaliadores.all %}{{ a.get_full_name|default:a.username }}{% if not forloop.last %}, {% endif %}{% empty %}Sem avaliadores{% endfor %}</div></div>
+      <a class="btn-icone" href="{% url 'avaliacoes:sala' s.sala.pk %}" title="Ver a sala como o avaliador"><i class="bi bi-box-arrow-up-right"></i></a>
+    </div>
+    <div class="progresso-linha"><div class="barra-progresso {% if s.pct == 100 %}sucesso{% endif %}"><span style="width: {{ s.pct }}%"></span></div><small><strong>{{ s.enviadas }}</strong>/{{ s.esperadas }}</small></div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<form method="get" class="filtros">
+  <div class="busca"><i class="bi bi-search"></i><input type="search" name="q" value="{{ filtro.q }}" placeholder="Buscar equipe ou escola…" class="form-control" autocomplete="off"></div>
+  {% if salas|length > 1 %}<select name="sala" class="form-select" aria-label="Sala"><option value="">Todas as salas</option>{% for s in salas %}<option value="{{ s.sala.pk }}" {% if filtro.sala == s.sala.pk|stringformat:"s" %}selected{% endif %}>{{ s.sala.nome }}</option>{% endfor %}</select>{% endif %}
+  <select name="situacao" class="form-select" aria-label="Situação">
+    <option value="">Todas as situações</option>
+    <option value="pendente" {% if filtro.situacao == 'pendente' %}selected{% endif %}>Falta avaliação</option>
+    <option value="completa" {% if filtro.situacao == 'completa' %}selected{% endif %}>Completas</option>
+    <option value="divergente" {% if filtro.situacao == 'divergente' %}selected{% endif %}>Notas divergentes</option>
+  </select>
+  <select name="ordem" class="form-select" aria-label="Ordenar"><option value="">Ordem das entrevistas</option><option value="nota" {% if filtro.ordem == 'nota' %}selected{% endif %}>Maior nota primeiro</option></select>
+  {% if atualizar %}<input type="hidden" name="auto" value="1">{% endif %}
+  {% if filtrando or filtro.ordem %}<a href="?{% if atualizar %}auto=1{% endif %}" class="btn btn-link px-2"><i class="bi bi-x-lg"></i> Limpar</a>{% endif %}
+</form>
+
+<div class="card">
+  {% if linhas %}
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Equipe</th><th>Sala</th><th>Horário</th><th>Avaliadores</th><th class="text-end">Nota</th><th></th></tr></thead>
+    <tbody>
+    {% for l in linhas %}
+      {% url 'avaliacoes:resultado_equipe' evento.pk modalidade.pk l.equipe.pk as url_eq %}
+      <tr class="linha-clicavel" data-href="{{ url_eq }}">
+        <td class="cel-principal"><a class="principal" href="{{ url_eq }}">{{ l.equipe.nome }}</a><div class="small text-muted text-truncate descricao-linha">{{ l.equipe.escola|default:"—" }}</div></td>
+        <td data-rotulo="Sala">{{ l.sala.nome|default:"—" }}</td>
+        <td data-rotulo="Horário" class="text-nowrap">{% if l.hora %}{{ l.hora|time:"H:i" }}{% else %}—{% endif %}</td>
+        <td data-rotulo="Avaliadores"><div class="pontos-avaliadores">
+          {% for u, st, a in l.situacao_avaliadores %}<span class="pa pa-{{ st }}" title="{{ u.get_full_name|default:u.username }}: {% if st == 'enviada' %}{{ a.total|floatformat:'-2' }} pts{% elif st == 'rascunho' %}rascunho{% else %}pendente{% endif %}">{{ u.iniciais }}</span>{% empty %}<span class="small text-muted">sem sala</span>{% endfor %}
+        </div></td>
+        <td data-rotulo="Nota" class="text-end text-nowrap">
+          {% if l.media is not None %}<div class="nota-valor">{{ l.media|floatformat:"-2" }}<small> / {{ l.maximo|floatformat:"-2" }}</small></div>
+            <div class="nota-pct">{{ l.percentual|floatformat:0 }}%{% if l.status == 'parcial' %} · parcial{% endif %}</div>
+          {% else %}<span class="text-muted">—</span>{% endif %}
+          {% if l.divergente %}<span class="chip chip-alerta mt-1" title="Diferença de {{ l.amplitude|floatformat:0 }} p.p. entre avaliadores"><i class="bi bi-arrows-expand"></i> {{ l.amplitude|floatformat:0 }} p.p.</span>{% endif %}
+        </td>
+        <td class="text-end cel-acoes"><a class="btn-icone d-inline-grid" href="{{ url_eq }}" title="Ver respostas"><i class="bi bi-chevron-right"></i></a></td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  <div class="card-footer small text-muted d-flex flex-wrap gap-3 legenda-pa">
+    <span>{{ linhas|length }} de {{ resumo.equipes }} equipe{{ resumo.equipes|pluralize }}</span>
+    <span class="ms-auto"><span class="pa pa-enviada">AB</span> enviada</span><span><span class="pa pa-rascunho">AB</span> rascunho</span><span><span class="pa pa-pendente">AB</span> pendente</span>
+  </div>
+  {% elif filtrando %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-funnel"></i></div><h3>Nada encontrado</h3><p class="small">Nenhuma equipe corresponde aos filtros.</p><a href="?" class="btn btn-light btn-sm">Limpar filtros</a></div>
+  {% else %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-people"></i></div><h3>Nenhuma equipe</h3><p class="small">Cadastre as equipes da modalidade para acompanhar as entrevistas.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

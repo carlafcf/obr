@@ -56,9 +56,10 @@
             <li><i class="bi bi-calculator"></i>{% if m.regra %}{{ m.regra.descricao_formula }}{% else %}Sem regra de nota definida{% endif %}</li>
           </ul>
         </div>
-        <div class="card-footer d-flex gap-2">
+        <div class="card-footer d-flex flex-wrap gap-2">
           <a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'equipes:lista' evento.pk m.pk %}"><i class="bi bi-people"></i> Equipes</a>
           <a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'cronograma:modalidade' evento.pk m.pk %}"><i class="bi bi-clock"></i> Cronograma</a>
+          {% if m.tem_entrevista %}<a class="btn btn-sm btn-light flex-fill justify-content-center" href="{% url 'avaliacoes:resultados' evento.pk m.pk %}"><i class="bi bi-clipboard-data"></i> Entrevistas</a>{% endif %}
         </div>
       </div>
     </div>

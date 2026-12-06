@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block titulo %}Avaliar · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div><h1>Avaliar</h1><p class="sub">Escolha a sala em que você está avaliando.</p></div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if salas %}
+<div class="grade-salas">
+  {% for s in salas %}
+  <a class="cartao-sala" href="{% url 'avaliacoes:sala' s.sala.pk %}">
+    <div class="d-flex align-items-center gap-3">
+      <span class="mod-icone mod-{{ s.sala.modalidade_evento.modalidade }}"><i class="bi bi-chat-square-text"></i></span>
+      <div class="flex-fill min-w-0">
+        <div class="fw-semibold">{{ s.sala.nome }} · {{ s.sala.modalidade_evento }}</div>
+        <div class="small text-muted text-truncate">{{ s.sala.modalidade_evento.evento }}</div>
+      </div>
+      <i class="bi bi-chevron-right text-muted"></i>
+    </div>
+    <div class="progresso-linha">
+      <div class="barra-progresso"><span style="width: {{ s.pct }}%"></span></div>
+      <small><strong>{{ s.enviadas }}</strong> de {{ s.total }} equipe{{ s.total|pluralize }}</small>
+    </div>
+    <div class="small text-muted"><i class="bi bi-calendar3 me-1"></i>{{ s.sala.modalidade_evento.data|date:"d/m/Y" }} · {{ s.sala.modalidade_evento.hora_inicio|time:"H:i" }}–{{ s.sala.modalidade_evento.hora_fim|time:"H:i" }}</div>
+  </a>
+  {% endfor %}
+</div>
+{% else %}
+<div class="card"><div class="vazio-estado">
+  <div class="icone-suave"><i class="bi bi-door-open"></i></div>
+  <h3>Nenhuma sala por enquanto</h3>
+  <p class="small">Quando o organizador colocar você em uma sala de entrevista, ela aparece aqui.</p>
+</div></div>
+{% endif %}
+{% endblock %}

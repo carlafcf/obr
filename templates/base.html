@@ -9,7 +9,7 @@
   <link href="{% static 'vendor/tom-select/tom-select.bootstrap5.min.css' %}" rel="stylesheet">
   <link href="{% static 'css/tema.css' %}" rel="stylesheet">
 </head>
-<body class="app">
+<body class="app {% block classe_corpo %}{% endblock %}">
 {% block corpo %}
 {% with p=request.path %}
 <header class="topo">
@@ -18,6 +18,9 @@
     <button class="btn-icone topo-hamburguer js-abrir-menu" aria-label="Menu" aria-expanded="false"><i class="bi bi-list"></i></button>
     <div class="topo-links">
       <a class="topo-link {% if p == '/' %}ativo{% endif %}" href="{% url 'core:inicio' %}">Início</a>
+      {% if user.avaliador or user.salas_entrevista.exists %}
+      <a class="topo-link {% if p|slice:':8' == '/avaliar' %}ativo{% endif %}" href="{% url 'avaliacoes:minhas_salas' %}"><i class="bi bi-pencil-square"></i> Avaliar</a>
+      {% endif %}
       {% if user.eh_organizador %}
       <a class="topo-link {% if p|slice:':9' == '/eventos/' %}ativo{% endif %}" href="{% url 'eventos:lista' %}">Eventos</a>
       <a class="topo-link {% if p|slice:':13' == '/avaliadores/' %}ativo{% endif %}" href="{% url 'core:avaliadores' %}">Avaliadores{% if pedidos_avaliador %} <span class="contador" title="Pedidos esperando">{{ pedidos_avaliador }}</span>{% endif %}</a>

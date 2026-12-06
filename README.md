@@ -61,6 +61,7 @@ equipes/       equipes + importação de planilha .xlsx (com pré-visualização
 cronograma/    gerador de cronograma, validação de conflitos, ajuste manual, exportação Excel
 entrevistas/   formulários de entrevista e perguntas (cadastrados pelo admin)
 pontuacao/     regras de nota final (componentes, pesos, agregação, desempate)
+avaliacoes/    avaliações preenchidas pelos avaliadores (entrevistas) e painel de resultados
 templates/     telas (Bootstrap 5 + tema próprio em static/css/tema.css; tudo servido localmente)
 tests/         testes automatizados
 ```
@@ -77,6 +78,13 @@ tests/         testes automatizados
   *soma/média de todas*, *soma/média das N melhores* ou *melhor nota*, e critérios de desempate em ordem.
   - Resgate (atual): somente rodadas; a entrevista é avaliada à parte.
   - Artística (atual): apresentação + entrevista, com pesos.
+- **Avaliação das entrevistas** (menu *Avaliar*): o avaliador vê as salas dele, as equipes na ordem do cronograma
+  e responde o formulário (pensado para celular). Pode salvar rascunho; ao **Enviar**, as perguntas obrigatórias
+  são exigidas e o sistema abre a próxima equipe. As respostas também ficam guardadas no aparelho até serem salvas.
+  A avaliação guarda o texto e os pontos de cada pergunta, então editar o formulário depois não muda o histórico.
+- **Resultados das entrevistas** (botão *Entrevistas* na modalidade): progresso por sala, situação de cada
+  avaliador por equipe, nota = média das avaliações enviadas, alerta quando os avaliadores divergem em 20 pontos
+  percentuais ou mais, detalhe por pergunta, devolução para rascunho e exportação para Excel.
 
 ## Dados e bibliotecas de terceiros
 
@@ -87,7 +95,7 @@ tests/         testes automatizados
 ## Roadmap
 
 - [x] **Fase 1** – usuários/papéis, Administração, eventos e modalidades, importação de equipes, cronogramas
-- [ ] **Fase 2** – preenchimento das entrevistas pelo avaliador, resultados de entrevista para o organizador
+- [x] **Fase 2** – preenchimento das entrevistas pelo avaliador, resultados de entrevista para o organizador
 - [ ] **Fase 3** – fichas de pontuação do resgate e da artística, cálculo da nota final e ranking
 - [ ] **Fase 4** – site público de resultados, envio dos resultados de entrevista às equipes
 - [ ] **Fase 5** – modo offline para avaliadores, otimização avançada do cronograma

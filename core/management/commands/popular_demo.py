@@ -88,8 +88,19 @@ class Command(BaseCommand):
                 ]
                 for i, texto in enumerate(perguntas, start=1):
                     Pergunta.objects.create(formulario=form, ordem=i, texto=texto, escala_max=10)
+                n = len(perguntas)
                 Pergunta.objects.create(
-                    formulario=form, ordem=len(perguntas) + 1, texto="Observações do avaliador",
+                    formulario=form, ordem=n + 1, texto="A equipe trouxe o diário de bordo impresso ou digital?",
+                    tipo=Pergunta.Tipo.SIM_NAO, peso=2,
+                )
+                Pergunta.objects.create(
+                    formulario=form, ordem=n + 2, texto="Como a equipe lidou com os problemas encontrados?",
+                    tipo=Pergunta.Tipo.MULTIPLA,
+                    orientacao="Peça um exemplo concreto de um problema e de como foi resolvido.",
+                    opcoes="Não soube explicar|0\nResolveu por tentativa e erro|3\nTestou hipóteses de forma organizada|6\nTestou, mediu e documentou as mudanças|8",
+                )
+                Pergunta.objects.create(
+                    formulario=form, ordem=n + 3, texto="Observações do avaliador",
                     tipo=Pergunta.Tipo.TEXTO, obrigatoria=False,
                 )
 

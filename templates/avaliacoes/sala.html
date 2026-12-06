@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block titulo %}{{ sala.nome }} · Avaliar{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div>
+    <nav class="crumbs">{% if eh_avaliador %}<a href="{% url 'avaliacoes:minhas_salas' %}">Avaliar</a>{% else %}<a href="{% url 'avaliacoes:resultados' evento.pk modalidade.pk %}">Resultados</a>{% endif %}<i class="bi bi-chevron-right"></i><span>{{ modalidade }}</span></nav>
+    <h1>{{ sala.nome }}</h1>
+    <p class="sub">{{ modalidade }} · {{ evento.cidade }}/{{ evento.uf }} · {{ modalidade.data|date:"d/m" }}</p>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if not formulario %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i><div>Esta modalidade ainda não tem formulário de entrevista. Avise o organizador.</div></div>
+{% endif %}
+
+<div class="card mb-3"><div class="card-body d-flex flex-wrap align-items-center gap-3">
+  <div class="flex-fill">
+    <div class="d-flex justify-content-between small mb-1"><span class="fw-semibold">Seu progresso</span><span class="text-muted">{{ enviadas }} de {{ total }}</span></div>
+    <div class="barra-progresso grande"><span style="width: {{ pct }}%"></span></div>
+  </div>
+  {% if proxima and formulario and eh_avaliador %}
+  <a class="btn btn-primary btn-grande flex-fill flex-sm-grow-0 justify-content-center" href="{% url 'avaliacoes:avaliar' sala.pk proxima.equipe.pk %}">
+    <i class="bi bi-play-fill"></i> {% if enviadas %}Continuar{% else %}Começar{% endif %}: {{ proxima.equipe.nome|truncatechars:24 }}</a>
+  {% elif total and not proxima %}
+  <span class="chip chip-sucesso"><i class="bi bi-check2-all"></i> Tudo enviado</span>
+  {% endif %}
+</div></div>
+
+{% if not tem_cronograma and itens %}
+<div class="aviso-suave mb-3"><i class="bi bi-info-circle"></i> O cronograma ainda não foi gerado: aparecem todas as equipes da modalidade, em ordem alfabética.</div>
+{% endif %}
+
+<div class="lista-caixa">
+  {% for i in itens %}
+  {% with a=i.avaliacao %}
+  <a class="lista-linha linha-equipe {% if proxima and proxima.equipe.pk == i.equipe.pk %}proxima{% endif %}" href="{% if eh_avaliador and formulario %}{% url 'avaliacoes:avaliar' sala.pk i.equipe.pk %}{% else %}#{% endif %}">
+    <span class="hora-equipe">{% if i.slot %}{{ i.slot.inicio|time:"H:i" }}{% else %}{{ forloop.counter }}{% endif %}</span>
+    <div class="flex-fill min-w-0">
+      <div class="fw-semibold text-truncate">{{ i.equipe.nome }}</div>
+      <div class="small text-muted text-truncate">{{ i.equipe.escola|default:"—" }}</div>
+    </div>
+    {% if a.enviada %}<span class="chip chip-sucesso"><i class="bi bi-check2"></i><span class="d-none d-sm-inline"> Enviada ·</span> {{ a.total|floatformat:"-2" }} pts</span>
+    {% elif a %}<span class="chip chip-alerta"><i class="bi bi-pencil"></i><span class="d-none d-sm-inline"> Rascunho</span></span>
+    {% else %}<span class="chip">Pendente</span>{% endif %}
+    <i class="bi bi-chevron-right text-muted"></i>
+  </a>
+  {% endwith %}
+  {% empty %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-people"></i></div><h3>Nenhuma equipe</h3><p class="small">As equipes da modalidade aparecem aqui.</p></div>
+  {% endfor %}
+</div>
+{% endblock %}

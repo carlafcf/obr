@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+{% load static %}
+{% block titulo %}{{ equipe.nome }} · Avaliar{% endblock %}
+{% block classe_corpo %}pagina-avaliar{% endblock %}
+{% block cabecalho %}
+<div class="avaliar-topo">
+  <nav class="crumbs"><a href="{% url 'avaliacoes:sala' sala.pk %}"><i class="bi bi-arrow-left me-1" style="font-size:.8rem;color:inherit"></i>{{ sala.nome }}</a><i class="bi bi-dot"></i><span>{{ modalidade }}</span></nav>
+  <div class="d-flex align-items-start gap-2">
+    <div class="flex-fill min-w-0">
+      <h1 class="avaliar-equipe">{{ equipe.nome }}</h1>
+      <p class="sub mb-0">{{ equipe.escola|default:"" }}{% if equipe.cidade %} · {{ equipe.cidade }}{% if equipe.uf %}/{{ equipe.uf }}{% endif %}{% endif %}</p>
+    </div>
+    {% if avaliacao.enviada %}<span class="chip chip-sucesso"><i class="bi bi-check2"></i> Enviada</span>
+    {% elif avaliacao %}<span class="chip chip-alerta"><i class="bi bi-pencil"></i> Rascunho</span>{% endif %}
+  </div>
+  <div class="avaliar-nav">
+    {% if anterior %}<a class="btn-icone" href="{% url 'avaliacoes:avaliar' sala.pk anterior.pk %}" title="Equipe anterior"><i class="bi bi-chevron-left"></i></a>{% else %}<span class="btn-icone disabled"><i class="bi bi-chevron-left"></i></span>{% endif %}
+    <span class="small text-muted">{% if posicao %}Equipe {{ posicao }} de {{ total }}{% endif %}{% if slot %} · {{ slot.inicio|time:"H:i" }}{% endif %}</span>
+    {% if seguinte %}<a class="btn-icone" href="{% url 'avaliacoes:avaliar' sala.pk seguinte.pk %}" title="Próxima equipe"><i class="bi bi-chevron-right"></i></a>{% else %}<span class="btn-icone disabled"><i class="bi bi-chevron-right"></i></span>{% endif %}
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if formulario_mudou %}
+<div class="alert alert-info"><i class="bi bi-info-circle"></i><div>O formulário da modalidade mudou depois que você começou. Esta avaliação continua usando o formulário original.</div></div>
+{% endif %}
+<div class="alert alert-warning d-none js-recuperar"><i class="bi bi-cloud-arrow-up"></i>
+  <div class="flex-fill">Há respostas desta equipe que não foram salvas neste aparelho.
+    <div class="mt-2 d-flex gap-2"><button type="button" class="btn btn-sm btn-light js-restaurar">Restaurar</button><button type="button" class="btn btn-sm btn-link js-descartar">Descartar</button></div></div></div>
+
+<form method="post" class="form-avaliar js-avaliar" novalidate
+      data-chave="avaliacao:{{ request.user.pk }}:{{ equipe.pk }}"
+      data-salvo-em="{% if avaliacao %}{{ avaliacao.atualizada_em|date:'U' }}{% else %}0{% endif %}"
+      data-erros="{% if form.errors %}1{% endif %}">
+  {% csrf_token %}
+  {% for it in form.itens %}
+  {% with p=it.p %}
+  <section class="q-cartao {% if it.erros %}com-erro{% endif %}" data-tipo="{{ p.tipo }}" data-peso="{{ p.peso|stringformat:'s' }}" data-max="{{ it.max|stringformat:'s' }}" data-obrigatoria="{{ p.obrigatoria|yesno:'1,' }}" id="q{{ p.pk }}">
+    <div class="q-cabeca">
+      <span class="q-num">{{ forloop.counter }}</span>
+      <div class="flex-fill">
+        <div class="q-texto">{{ p.texto|linebreaksbr }}{% if p.obrigatoria %}<span class="obrigatorio" title="Obrigatória"> *</span>{% endif %}</div>
+        {% if p.tipo != "texto" %}<div class="q-meta">{{ it.meta }}</div>{% endif %}
+      </div>
+      {% if p.tipo != "texto" %}<span class="q-pontos js-pontos" title="Pontos nesta pergunta">–</span>{% endif %}
+    </div>
+    {% if p.orientacao %}<details class="q-orientacao"><summary><i class="bi bi-lightbulb"></i> Orientação</summary><div>{{ p.orientacao|linebreaksbr }}</div></details>{% endif %}
+
+    {% if p.tipo == "escala" and it.chips %}
+    <div class="q-notas" role="radiogroup" aria-label="Nota">
+      {% for v, rot, pts in it.opcoes %}
+      <input type="radio" class="js-resp" name="{{ it.nome }}" id="{{ it.nome }}_{{ v }}" value="{{ v }}" data-pts="{{ pts }}" {% if it.valor == v %}checked{% endif %}>
+      <label for="{{ it.nome }}_{{ v }}">{{ rot }}</label>
+      {% endfor %}
+    </div>
+    {% elif p.tipo == "escala" %}
+    <div class="q-numero">
+      <button type="button" class="btn btn-light js-menos" aria-label="Diminuir"><i class="bi bi-dash-lg"></i></button>
+      <input type="number" inputmode="decimal" class="form-control js-resp" name="{{ it.nome }}" value="{{ it.valor }}" min="{{ p.escala_min }}" max="{{ p.escala_max }}" step="any" placeholder="{{ p.escala_min }}–{{ p.escala_max }}">
+      <button type="button" class="btn btn-light js-mais" aria-label="Aumentar"><i class="bi bi-plus-lg"></i></button>
+    </div>
+    {% elif p.tipo == "sim_nao" %}
+    <div class="q-simnao">
+      {% for v, rot, pts in it.opcoes %}
+      <input type="radio" class="js-resp" name="{{ it.nome }}" id="{{ it.nome }}_{{ v }}" value="{{ v }}" data-pts="{{ pts }}" {% if it.valor == v %}checked{% endif %}>
+      <label for="{{ it.nome }}_{{ v }}" class="{% if v == '1' %}sim{% else %}nao{% endif %}"><i class="bi {% if v == '1' %}bi-check-lg{% else %}bi-x-lg{% endif %}"></i> {{ rot }}</label>
+      {% endfor %}
+    </div>
+    {% elif p.tipo == "multipla" %}
+    <div class="q-opcoes">
+      {% for v, rot, pts in it.opcoes %}
+      <input type="radio" class="js-resp" name="{{ it.nome }}" id="{{ it.nome }}_{{ v }}" value="{{ v }}" data-pts="{{ pts|stringformat:'s' }}" {% if it.valor == v %}checked{% endif %}>
+      <label for="{{ it.nome }}_{{ v }}"><span class="marca"></span><span class="flex-fill">{{ rot }}</span><span class="pts">{{ pts|floatformat:"-2" }}</span></label>
+      {% endfor %}
+    </div>
+    {% else %}
+    <textarea class="form-control js-resp" name="{{ it.nome }}" rows="3" placeholder="Escreva aqui…">{{ it.valor }}</textarea>
+    {% endif %}
+    {% if p.tipo != "texto" and p.tipo != "escala" or it.chips %}<button type="button" class="q-limpar js-limpar" hidden><i class="bi bi-eraser"></i> Limpar</button>{% endif %}
+    {% for e in it.erros %}<div class="erro-campo"><i class="bi bi-exclamation-circle"></i> {{ e }}</div>{% endfor %}
+  </section>
+  {% endwith %}
+  {% endfor %}
+
+  <div class="barra-avaliar">
+    <div class="barra-avaliar-in">
+      <div class="parcial">
+        <div><strong class="js-total">0</strong><span> / {{ maximo|floatformat:"-2" }} pts</span></div>
+        <small class="js-respondidas">0 de {{ form.itens|length }} respondidas</small>
+      </div>
+      {% if not avaliacao.enviada %}<button class="btn btn-light" name="salvar" value="1"><i class="bi bi-floppy"></i><span class="d-none d-sm-inline"> Salvar rascunho</span><span class="d-sm-none"> Salvar</span></button>{% endif %}
+      <button class="btn btn-primary" name="enviar" value="1"><i class="bi bi-send"></i> {% if avaliacao.enviada %}Reenviar{% else %}Enviar{% endif %}</button>
+    </div>
+  </div>
+</form>
+{% endblock %}
+{% block scripts %}<script src="{% static 'js/avaliar.js' %}"></script>{% endblock %}
