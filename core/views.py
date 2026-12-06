@@ -40,7 +40,7 @@ def administracao(request):
         raise PermissionDenied
     itens = [
         (reverse("core:usuarios"), "bi-people", "Usuários", Usuario.objects.count(),
-         "Organizadores, avaliadores e administradores"),
+         "Organizadores, avaliadores e pedidos de acesso"),
         (reverse("entrevistas:lista"), "bi-ui-checks", "Formulários", FormularioEntrevista.objects.count(),
          "Perguntas de entrevista por modalidade"),
         (reverse("pontuacao:lista"), "bi-calculator", "Regras de nota", RegraNotaFinal.objects.count(),
@@ -57,9 +57,21 @@ class UsuarioLista(AdminRequeridoMixin, ListView):
     paginate_by = 50
 
     def get_queryset(self):
-        qs = super().get_queryset()
-        papel = self.request.GET.get("papel")
-        return qs.filter(papel=papel) if papel else qs
+        qs = super().get_queryset().select_related("avaliador_marcado_por")
+        filtro = self.request.GET.get("papel")
+        if filtro in Usuario.Papel.values:
+            qs = qs.filter(papel=filtro)
+        elif filtro == "avaliador":
+            qs = qs.filter(avaliador=True)
+        elif filtro == "pedidos":
+            qs = qs.exclude(pedido="")
+        return qs
+
+    def get_context_data(self, **kwargs):
+        ctx = super().get_context_data(**kwargs)
+        ctx["pedidos"] = Usuario.objects.filter(is_active=True).exclude(pedido="").order_by("pedido_em")
+        ctx["filtro"] = self.request.GET.get("papel", "")
+        return ctx
 
 
 class UsuarioCriar(AdminRequeridoMixin, CreateView):
@@ -82,5 +94,6 @@ class UsuarioEditar(AdminRequeridoMixin, UpdateView):
     extra_context = {"titulo": "Editar usuário", "voltar_url": reverse_lazy("core:usuarios"), "voltar_texto": "Usuários"}
 
     def form_valid(self, form):
+        form.editor = self.request.user
         messages.success(self.request, "Usuário atualizado.")
         return super().form_valid(form)

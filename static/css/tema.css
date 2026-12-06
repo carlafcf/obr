@@ -619,3 +619,32 @@ a.lista-linha:hover { background: #fafaff; color: inherit; }
   .campo-fonte, .campo-agregacao { max-width: none; }
   .item-erros { padding-left: 16px; }
 }
+
+/* ------------------------------------------------------------- cadastro */
+.entrada-cartao-largo { max-width: 32rem; }
+.entrada-dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 0 12px; }
+@media (max-width: 575.98px) { .entrada-dupla { grid-template-columns: 1fr; } }
+.entrada-rodape { text-align: center; font-size: 0.875rem; color: var(--z600); margin: 20px 0 0; }
+.opcoes-pedido { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.opcoes-pedido input { position: absolute; opacity: 0; pointer-events: none; }
+.opcoes-pedido label { display: flex; align-items: center; justify-content: center; text-align: center; min-height: 52px; padding: 8px;
+  border: 1px solid var(--borda-entrada); border-radius: var(--radius-sm); background: #fff; font-weight: 650; font-size: 0.8125rem;
+  color: var(--z700); cursor: pointer; transition: all 0.12s; }
+.opcoes-pedido input:checked + label { border-color: var(--i500); background: var(--i50); color: var(--i700); box-shadow: 0 0 0 3px rgba(99, 102, 241, 0.15); }
+.opcoes-pedido input:focus-visible + label { outline: 2px solid var(--i600); outline-offset: 2px; }
+@media (max-width: 575.98px) { .opcoes-pedido { grid-template-columns: 1fr; } .opcoes-pedido label { min-height: 42px; } }
+.entrada .entrada-campo .erro-campo { margin-top: 0; }
+
+/* ----------------------------------------------- avisos no menu e pedidos */
+.contador { display: inline-grid; place-items: center; min-width: 18px; height: 18px; padding: 0 5px; border-radius: 999px;
+  background: #f43f5e; color: #fff; font-size: 0.68rem; font-weight: 800; line-height: 1; }
+.menu-flutuante .contador { margin-left: auto; }
+.pedido-linha { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; padding: 14px 18px; }
+.pedido-linha + .pedido-linha { border-top: 1px solid var(--c-border); }
+.pedido-linha .info { flex: 1; min-width: 200px; }
+.pedido-linha .info small { display: block; color: var(--c-muted); }
+.pedido-linha .acoes { display: flex; gap: 8px; }
+.caixa-pedidos { border: 1px solid #fde68a; background: linear-gradient(90deg, #fffbeb, #fff7ed); border-radius: var(--radius); margin-bottom: 24px; overflow: hidden; }
+.caixa-pedidos .titulo { display: flex; align-items: center; gap: 8px; padding: 12px 18px; font-weight: 750; color: #78350f; border-bottom: 1px solid #fde68a; }
+.caixa-pedidos .pedido-linha + .pedido-linha { border-top-color: #fde68a; }
+.avatar-lista { width: 36px; height: 36px; font-size: 0.78rem; }

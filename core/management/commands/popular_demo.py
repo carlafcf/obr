@@ -40,7 +40,10 @@ class Command(BaseCommand):
         org = usuario("organizador", "Carla Organizadora", Usuario.Papel.ORGANIZADOR)
         nomes = ["Ana Souza", "Bruno Lima", "Carlos Melo", "Daniela Rocha", "Eduardo Alves", "Fernanda Dias",
                  "Gabriel Costa", "Helena Martins"]
-        avaliadores = [usuario(f"avaliador{i}", n, Usuario.Papel.AVALIADOR) for i, n in enumerate(nomes, start=1)]
+        # Pedidos de acesso de exemplo, para ver as aprovações funcionando.
+        usuario("pedido.avaliador", "Igor Nunes", Usuario.Papel.USUARIO, pedido=Usuario.Pedido.AVALIADOR)
+        usuario("pedido.organizador", "Júlia Prado", Usuario.Papel.USUARIO, pedido=Usuario.Pedido.ORGANIZADOR)
+        avaliadores = [usuario(f"avaliador{i}", n, Usuario.Papel.USUARIO, avaliador=True, avaliador_marcado_por=org) for i, n in enumerate(nomes, start=1)]
 
         # Regras de nota final (valores de exemplo — ajuste na Administração).
         resgate, criada = RegraNotaFinal.objects.get_or_create(

@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% block titulo %}Avaliadores · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div><h1>Avaliadores</h1><p class="sub">Só quem está nesta lista pode ser colocado(a) nas salas de entrevista dos eventos.</p></div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if pedidos %}
+<div class="caixa-pedidos">
+  <div class="titulo"><i class="bi bi-hourglass-split"></i> Pedidos para ser avaliador(a) <span class="contador">{{ pedidos|length }}</span></div>
+  {% for u in pedidos %}{% include "core/_pedido.html" %}{% endfor %}
+</div>
+{% endif %}
+
+<div class="card mb-4">
+  <form method="post" class="secao-form">{% csrf_token %}
+    <h2>Marcar como avaliador(a)</h2>
+    <p class="secao-desc">Busque pessoas que já têm conta no sistema. Quem ainda não tem pode se cadastrar em <strong>{{ request.scheme }}://{{ request.get_host }}{% url 'core:cadastro' %}</strong>.</p>
+    <div class="d-flex flex-wrap gap-2 align-items-start">
+      <div class="flex-grow-1" style="min-width:260px">{{ form.usuarios }}{% for e in form.usuarios.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}</div>
+      <button class="btn btn-primary"><i class="bi bi-person-check"></i> Marcar</button>
+    </div>
+  </form>
+</div>
+
+<div class="secao-cabeca">
+  <div><h2>Lista de avaliadores</h2><p>{{ total }} pessoa{{ total|pluralize }} marcada{{ total|pluralize }}.</p></div>
+  <form method="get" class="filtros mb-0"><div class="busca"><i class="bi bi-search"></i><input type="search" name="q" value="{{ q }}" placeholder="Buscar…" class="form-control" autocomplete="off"></div></form>
+</div>
+<div class="card">
+  {% if avaliadores %}
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Nome</th><th>E-mail</th><th>Papel</th><th>Marcado(a) por</th><th></th></tr></thead>
+    <tbody>
+    {% for u in avaliadores %}
+      <tr>
+        <td class="cel-principal"><span class="d-flex align-items-center gap-2 principal"><span class="avatar" style="width:30px;height:30px;font-size:.72rem">{{ u.iniciais }}</span>{{ u }}</span></td>
+        <td class="text-muted" data-rotulo="E-mail">{{ u.email|default:u.username }}</td>
+        <td data-rotulo="Papel"><span class="chip">{{ u.get_papel_display }}</span>{% if not u.is_active %} <span class="chip chip-perigo">Conta inativa</span>{% endif %}</td>
+        <td class="small text-muted" data-rotulo="Marcado(a) por">{{ u.avaliador_marcado_por|default:"—" }}{% if u.avaliador_desde %}<br>{{ u.avaliador_desde|date:"d/m/Y" }}{% endif %}</td>
+        <td class="text-end acoes-linha cel-acoes">
+          <form method="post" action="{% url 'core:avaliador_remover' u.pk %}">{% csrf_token %}
+            <button class="btn-icone btn-texto-perigo d-inline-grid" title="Tirar da lista de avaliadores"><i class="bi bi-person-dash"></i></button></form>
+        </td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table></div>
+  {% else %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-person-check"></i></div>
+    <h3>{% if q %}Ninguém encontrado{% else %}Nenhum avaliador ainda{% endif %}</h3>
+    <p class="small mb-0">{% if q %}Tente outro nome.{% else %}Marque acima quem vai avaliar as entrevistas.{% endif %}</p></div>
+  {% endif %}
+</div>
+{% endblock %}

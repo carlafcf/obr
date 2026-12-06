@@ -1,33 +1,43 @@
 {% extends "base.html" %}
+{% block titulo %}Usuários · OBR Prática{% endblock %}
 {% block cabecalho %}
 <div class="page-header">
-  <div><h1>Usuários</h1><p class="sub">Administradores, organizadores e avaliadores.</p></div>
+  <div><h1>Usuários</h1><p class="sub">Só o administrador define quem é administrador ou organizador.</p></div>
   <div class="acoes"><a href="{% url 'core:usuario_criar' %}" class="btn btn-primary"><i class="bi bi-plus-lg"></i> Novo usuário</a></div>
 </div>
 {% endblock %}
 {% block conteudo %}
-{% with f=request.GET.papel %}
-<div class="segmentado mb-3">
-  <a href="?" class="{% if not f %}ativo{% endif %}">Todos</a>
-  <a href="?papel=admin" class="{% if f == 'admin' %}ativo{% endif %}">Administradores</a>
-  <a href="?papel=organizador" class="{% if f == 'organizador' %}ativo{% endif %}">Organizadores</a>
-  <a href="?papel=avaliador" class="{% if f == 'avaliador' %}ativo{% endif %}">Avaliadores</a>
+{% if pedidos %}
+<div class="caixa-pedidos">
+  <div class="titulo"><i class="bi bi-hourglass-split"></i> Pedidos de acesso <span class="contador">{{ pedidos|length }}</span></div>
+  {% for u in pedidos %}{% include "core/_pedido.html" %}{% endfor %}
 </div>
-{% endwith %}
+{% endif %}
+<div class="segmentado mb-3 flex-wrap">
+  <a href="?" class="{% if not filtro %}ativo{% endif %}">Todos</a>
+  <a href="?papel=admin" class="{% if filtro == 'admin' %}ativo{% endif %}">Administradores</a>
+  <a href="?papel=organizador" class="{% if filtro == 'organizador' %}ativo{% endif %}">Organizadores</a>
+  <a href="?papel=avaliador" class="{% if filtro == 'avaliador' %}ativo{% endif %}">Avaliadores</a>
+  <a href="?papel=usuario" class="{% if filtro == 'usuario' %}ativo{% endif %}">Sem função</a>
+</div>
 <div class="card">
   <div class="table-responsive">
-  <table class="table tabela">
-    <thead><tr><th>Nome</th><th>Login</th><th>E-mail</th><th>Papel</th><th>Situação</th></tr></thead>
+  <table class="table tabela tabela-cartoes">
+    <thead><tr><th>Nome</th><th>Login</th><th>E-mail</th><th>Papel</th><th>Avaliador(a)</th><th>Situação</th></tr></thead>
     <tbody>
     {% for u in object_list %}
-      <tr>
-        <td><a class="d-flex align-items-center gap-2 principal" href="{% url 'core:usuario_editar' u.pk %}">
-          <span class="avatar" style="width:30px;height:30px;font-size:.72rem">{{ u.first_name|slice:":1"|upper|default:"?" }}{{ u.last_name|slice:":1"|upper }}</span>{{ u.get_full_name|default:u.username }}</a></td>
-        <td class="text-muted">{{ u.username }}</td>
-        <td class="text-muted">{{ u.email|default:"—" }}</td>
-        <td><span class="chip {% if u.papel == 'admin' %}chip-primario{% endif %}">{{ u.get_papel_display }}</span></td>
-        <td>{% if u.is_active %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativo</span>{% else %}<span class="chip"><span class="ponto"></span> Inativo</span>{% endif %}</td>
+      <tr class="linha-clicavel" data-href="{% url 'core:usuario_editar' u.pk %}">
+        <td class="cel-principal"><a class="d-flex align-items-center gap-2 principal" href="{% url 'core:usuario_editar' u.pk %}">
+          <span class="avatar" style="width:30px;height:30px;font-size:.72rem">{{ u.iniciais }}</span>{{ u }}</a></td>
+        <td class="text-muted" data-rotulo="Login">{{ u.username }}</td>
+        <td class="text-muted" data-rotulo="E-mail">{{ u.email|default:"—" }}</td>
+        <td data-rotulo="Papel"><span class="chip {% if u.papel == 'admin' %}chip-primario{% elif u.papel == 'organizador' %}chip-rosa{% endif %}">{{ u.get_papel_display }}</span>
+          {% if u.pedido %}<span class="chip chip-alerta" title="{{ u.get_pedido_display }}"><i class="bi bi-hourglass-split"></i> Pedido</span>{% endif %}</td>
+        <td data-rotulo="Avaliador(a)">{% if u.avaliador %}<span class="chip chip-sucesso"><i class="bi bi-check-lg"></i> Sim</span>{% else %}<span class="text-muted">—</span>{% endif %}</td>
+        <td data-rotulo="Situação">{% if u.is_active %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativo</span>{% else %}<span class="chip"><span class="ponto"></span> Inativo</span>{% endif %}</td>
       </tr>
+    {% empty %}
+      <tr><td colspan="6" class="text-center text-muted py-4">Ninguém aqui.</td></tr>
     {% endfor %}
     </tbody>
   </table>

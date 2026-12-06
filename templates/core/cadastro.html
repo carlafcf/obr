@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% block titulo %}Criar conta · OBR Prática{% endblock %}
+{% block corpo %}
+<div class="entrada">
+  <div class="entrada-painel">
+    <div class="entrada-grade" aria-hidden="true"></div>
+    <div class="entrada-bolha b1" aria-hidden="true"></div>
+    <div class="entrada-bolha b2" aria-hidden="true"></div>
+    <div class="posicao-relativa">{% include "core/_logo.html" with claro=True grande=True %}</div>
+    <div class="posicao-relativa">
+      <p class="entrada-frase">Faça parte da equipe da Modalidade Prática.</p>
+      <p class="entrada-apoio">Crie sua conta e diga como vai participar. Os organizadores liberam o acesso de avaliadores; o administrador libera organizadores.</p>
+      <div class="entrada-pilulas">
+        <span><i class="bi bi-person-check"></i> Avaliadores</span>
+        <span><i class="bi bi-calendar-event"></i> Organizadores</span>
+      </div>
+    </div>
+  </div>
+  <div class="entrada-lado">
+    <div class="entrada-blob" aria-hidden="true"></div>
+    <div class="entrada-cartao entrada-cartao-largo">
+      <h1>Criar conta</h1>
+      <p class="entrada-sub">Já tem conta? <a href="{% url 'login' %}" class="fw-semibold">Entrar</a></p>
+      <form method="post" novalidate>{% csrf_token %}
+        {% if form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ form.non_field_errors|join:" " }}</div></div>{% endif %}
+        <div class="entrada-dupla">
+          {% include "core/_campo_entrada.html" with campo=form.first_name %}
+          {% include "core/_campo_entrada.html" with campo=form.last_name %}
+        </div>
+        {% include "core/_campo_entrada.html" with campo=form.email %}
+        {% include "core/_campo_entrada.html" with campo=form.username %}
+        <div class="entrada-dupla">
+          {% include "core/_campo_entrada.html" with campo=form.password1 %}
+          {% include "core/_campo_entrada.html" with campo=form.password2 %}
+        </div>
+        <div class="entrada-campo">
+          {{ form.pedido.label }}
+          <div class="opcoes-pedido">
+            {% for r in form.pedido %}{{ r.tag }}<label for="{{ r.id_for_label }}">{{ r.choice_label }}</label>{% endfor %}
+          </div>
+          {% for e in form.pedido.errors %}<span class="erro-campo">{{ e }}</span>{% endfor %}
+        </div>
+        <button class="btn btn-primary btn-grande w-100 justify-content-center">Criar conta</button>
+      </form>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -47,7 +47,7 @@
   </div>
   <div class="row g-4">
     <div class="col-lg-4">{% include "core/_formset.html" with fs=formsets.arenas titulo="Arenas / palcos" descricao="Onde acontecem as rodadas." %}</div>
-    <div class="col-lg-8">{% include "core/_formset.html" with fs=formsets.salas titulo="Salas de entrevista" descricao="Cada sala tem avaliadores fixos." %}</div>
+    <div class="col-lg-8">{% include "core/_formset.html" with fs=formsets.salas titulo="Salas de entrevista" descricao="Avaliadores fixos por sala. Só aparecem pessoas marcadas como avaliador(a) no menu Avaliadores." %}</div>
   </div>
   <div class="d-flex justify-content-end gap-2">
     <a href="{% url 'eventos:detalhe' evento.pk %}" class="btn btn-light">Cancelar</a>

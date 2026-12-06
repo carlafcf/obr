@@ -1,0 +1,12 @@
+{# Um pedido de acesso com botões Aprovar/Recusar. Variáveis: u (usuário) #}
+<div class="pedido-linha">
+  <span class="avatar avatar-lista">{{ u.iniciais }}</span>
+  <div class="info"><strong>{{ u }}</strong>
+    <small>{{ u.get_pedido_display }} · {{ u.email|default:u.username }}{% if u.pedido_em %} · pedido em {{ u.pedido_em|date:"d/m/Y H:i" }}{% endif %}</small></div>
+  <div class="acoes">
+    <form method="post" action="{% url 'core:pedido_responder' u.pk 'recusar' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="btn btn-light btn-sm"><i class="bi bi-x-lg"></i> Recusar</button></form>
+    <form method="post" action="{% url 'core:pedido_responder' u.pk 'aprovar' %}">{% csrf_token %}<input type="hidden" name="next" value="{{ request.get_full_path }}">
+      <button class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> Aprovar</button></form>
+  </div>
+</div>

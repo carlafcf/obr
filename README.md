@@ -42,9 +42,12 @@ Gerar uma chave: `python -c "import secrets; print(secrets.token_urlsafe(50))"`
 
 | Perfil | O que faz |
 |---|---|
-| Administrador do sistema | Menu **Administração**: usuários, formulários de entrevista (perguntas) e regras de nota final. |
-| Organizador | Cria eventos, modalidades, arenas e salas, importa equipes e gera os cronogramas. |
-| Avaliador | Vinculado a salas de entrevista (avaliadores fixos por sala). Preenche entrevistas e pontuações (próximas fases). |
+| Administrador do sistema | Menu **Administração**: usuários (define quem é administrador ou organizador e aprova pedidos de organizador), formulários de entrevista e regras de nota final. |
+| Organizador | Cria eventos, modalidades, arenas e salas, importa equipes e gera os cronogramas. No menu **Avaliadores**, marca quem pode avaliar e aprova pedidos de avaliador. |
+| Avaliador(a) | Marcação feita por um organizador (vale junto com qualquer papel). Só pessoas marcadas aparecem nas salas de entrevista. Preenche entrevistas e pontuações (próximas fases). |
+
+**Cadastro:** qualquer pessoa cria a conta em `/cadastro/` e diz se quer ser avaliador(a) ou organizador(a).
+A conta nasce sem função; o pedido aparece para quem pode aprová-lo (com um aviso no menu).
 
 O Django Admin continua disponível em `/django-admin/` para manutenção.
 

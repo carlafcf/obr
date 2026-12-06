@@ -15,7 +15,7 @@ class ViewsTest(TestCase):
         self.admin = Usuario.objects.create_user("adm", password="x", papel="admin")
         self.org = Usuario.objects.create_user("org", password="x", papel="organizador")
         self.outro = Usuario.objects.create_user("org2", password="x", papel="organizador")
-        self.aval = Usuario.objects.create_user("av", password="x", papel="avaliador")
+        self.aval = Usuario.objects.create_user("av", password="x", avaliador=True)
         self.evento = Evento.objects.create(
             etapa="estadual", uf="PB", cidade="Campina Grande",
             data_inicio=datetime.date(2026, 9, 12), data_fim=datetime.date(2026, 9, 13),
@@ -332,3 +332,79 @@ class RegraViewsTest(TestCase):
         self.assertEqual(copia.componentes.count(), 1)
         self.assertEqual(copia.desempates.count(), 1)
         self.assertEqual(self.r26.componentes.count(), 1)
+
+
+class CadastroEAcessoTest(TestCase):
+    def setUp(self):
+        self.admin = Usuario.objects.create_user("adm", password="x", papel="admin", first_name="Ad")
+        self.org = Usuario.objects.create_user("org", password="x", papel="organizador", first_name="Org")
+
+    def cadastrar(self, **extra):
+        dados = {"first_name": "Maria", "last_name": "Silva", "email": "maria@escola.br", "username": "maria",
+                 "password1": "senha-forte-123", "password2": "senha-forte-123", "pedido": "avaliador"}
+        dados.update(extra)
+        return self.client.post(reverse("core:cadastro"), dados)
+
+    def test_cadastro_cria_conta_sem_funcao_e_entra(self):
+        r = self.cadastrar()
+        self.assertRedirects(r, reverse("core:inicio"), fetch_redirect_response=False)
+        u = Usuario.objects.get(username="maria")
+        self.assertEqual((u.papel, u.avaliador, u.pedido), ("usuario", False, "avaliador"))
+        self.assertTrue(u.sem_acesso)
+        r = self.client.get(reverse("core:inicio"))
+        self.assertContains(r, "Aguardando liberação")
+        # Sem função: não vê eventos nem a lista de avaliadores.
+        self.assertEqual(self.client.get(reverse("eventos:lista")).status_code, 403)
+        self.assertEqual(self.client.get(reverse("core:avaliadores")).status_code, 403)
+
+    def test_cadastro_nao_escolhe_papel_e_email_unico(self):
+        self.cadastrar(papel="admin")
+        self.assertEqual(Usuario.objects.get(username="maria").papel, "usuario")
+        self.client.logout()
+        r = self.cadastrar(username="outra", email="MARIA@escola.br")
+        self.assertContains(r, "Já existe uma conta com este e-mail")
+
+    def test_organizador_aprova_pedido_de_avaliador_mas_nao_de_organizador(self):
+        quer_avaliar = Usuario.objects.create_user("a", password="x", pedido="avaliador")
+        quer_organizar = Usuario.objects.create_user("o", password="x", pedido="organizador")
+        self.client.force_login(self.org)
+        r = self.client.get(reverse("core:avaliadores"))
+        self.assertContains(r, "Pedidos para ser avaliador")
+        self.client.post(reverse("core:pedido_responder", args=[quer_avaliar.pk, "aprovar"]))
+        quer_avaliar.refresh_from_db()
+        self.assertTrue(quer_avaliar.avaliador)
+        self.assertEqual((quer_avaliar.pedido, quer_avaliar.avaliador_marcado_por), ("", self.org))
+        r = self.client.post(reverse("core:pedido_responder", args=[quer_organizar.pk, "aprovar"]))
+        self.assertEqual(r.status_code, 403)
+
+    def test_admin_aprova_e_recusa_organizador(self):
+        quer = Usuario.objects.create_user("o", password="x", pedido="organizador")
+        outro = Usuario.objects.create_user("o2", password="x", pedido="organizador")
+        self.client.force_login(self.admin)
+        self.assertContains(self.client.get(reverse("core:usuarios")), "Pedidos de acesso")
+        self.client.post(reverse("core:pedido_responder", args=[quer.pk, "aprovar"]))
+        self.client.post(reverse("core:pedido_responder", args=[outro.pk, "recusar"]))
+        quer.refresh_from_db(); outro.refresh_from_db()
+        self.assertEqual((quer.papel, quer.pedido), ("organizador", ""))
+        self.assertEqual((outro.papel, outro.pedido), ("usuario", ""))
+
+    def test_organizador_marca_e_desmarca_avaliador(self):
+        pessoa = Usuario.objects.create_user("p", password="x", first_name="Pessoa")
+        self.client.force_login(self.org)
+        self.client.post(reverse("core:avaliadores"), {"usuarios": [pessoa.pk]})
+        pessoa.refresh_from_db()
+        self.assertTrue(pessoa.avaliador)
+        self.client.post(reverse("core:avaliador_remover", args=[pessoa.pk]))
+        pessoa.refresh_from_db()
+        self.assertFalse(pessoa.avaliador)
+
+    def test_sala_so_aceita_avaliadores_marcados(self):
+        from eventos.forms import SalaForm
+
+        marcado = Usuario.objects.create_user("m", password="x", avaliador=True)
+        nao = Usuario.objects.create_user("n", password="x")
+        form = SalaForm()
+        self.assertIn(marcado, form.fields["avaliadores"].queryset)
+        self.assertNotIn(nao, form.fields["avaliadores"].queryset)
+        self.assertFalse(SalaForm({"nome": "S", "avaliadores": [nao.pk]}).is_valid())
+        self.assertTrue(SalaForm({"nome": "S", "avaliadores": [marcado.pk]}).is_valid())

@@ -1,4 +1,5 @@
 from django import forms
+from django.db.models import Q
 from django.urls import reverse_lazy
 
 from core.forms import BootstrapMixin, FormBase
@@ -132,8 +133,25 @@ class SalaForm(BootstrapMixin, forms.ModelForm):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self.fields["avaliadores"].queryset = Usuario.objects.filter(is_active=True).order_by("first_name", "username")
-        self.fields["avaliadores"].widget.attrs.update({"class": "form-select", "data-tom": "multi"})
+        # Só quem um organizador marcou como avaliador(a). Quem já está na sala continua aparecendo,
+        # para não sumir da lista se for desmarcado depois.
+        permitidos = Q(avaliador=True, is_active=True)
+        if self.instance.pk:
+            permitidos |= Q(pk__in=self.instance.avaliadores.values("pk"))
+        self.fields["avaliadores"].queryset = Usuario.objects.filter(permitidos).distinct().order_by("first_name", "username")
+        self.fields["avaliadores"].widget.attrs.update(
+            {"class": "form-select", "data-tom": "multi", "data-placeholder": "Buscar avaliador(a)…"}
+        )
+
+    def clean_avaliadores(self):
+        escolhidos = self.cleaned_data["avaliadores"]
+        ja_na_sala = set(self.instance.avaliadores.values_list("pk", flat=True)) if self.instance.pk else set()
+        invalidos = [u for u in escolhidos if not u.avaliador and u.pk not in ja_na_sala]
+        if invalidos:
+            raise forms.ValidationError(
+                "Não marcado(s) como avaliador(a): " + ", ".join(str(u) for u in invalidos) + "."
+            )
+        return escolhidos
 
 
 ArenaFormSet = forms.inlineformset_factory(ModalidadeEvento, Arena, form=ArenaForm, extra=2, can_delete=True)

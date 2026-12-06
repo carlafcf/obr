@@ -14,14 +14,16 @@
     <a href="{% url 'eventos:lista' %}" class="btn btn-vidro">Ver eventos</a>
   </div>
   {% endif %}
+  {% if user.eh_organizador or user.avaliador or salas %}
   <div class="hero-numeros">
     {% if user.eh_organizador %}
     <div><strong>{{ numeros.eventos }}</strong><span>evento{{ numeros.eventos|pluralize }}</span></div>
     <div><strong>{{ numeros.modalidades }}</strong><span>modalidade{{ numeros.modalidades|pluralize }}</span></div>
     <div><strong>{{ numeros.equipes }}</strong><span>equipe{{ numeros.equipes|pluralize }}</span></div>
     {% endif %}
-    <div><strong>{{ numeros.salas }}</strong><span>sala{{ numeros.salas|pluralize }} de entrevista</span></div>
+    {% if user.avaliador or salas %}<div><strong>{{ numeros.salas }}</strong><span>sala{{ numeros.salas|pluralize }} de entrevista</span></div>{% endif %}
   </div>
+  {% endif %}
 </section>
 
 {% if user.eh_organizador %}
@@ -43,6 +45,24 @@
 </section>
 {% endif %}
 
+{% if user.sem_acesso %}
+<section class="secao">
+  <div class="cta">
+    <div>
+      {% if user.pedido %}
+      <h3><i class="bi bi-hourglass-split"></i> Aguardando liberação</h3>
+      <p>Seu pedido para <strong>{{ user.get_pedido_display|lower }}</strong> foi enviado
+        {% if user.pedido == 'organizador' %}ao administrador{% else %}aos organizadores{% endif %}. Quando for aprovado, as funções aparecem aqui.</p>
+      {% else %}
+      <h3>Sua conta está criada</h3>
+      <p>Peça a um organizador para marcar você como avaliador(a), ou ao administrador para torná-lo(a) organizador(a).</p>
+      {% endif %}
+    </div>
+  </div>
+</section>
+{% endif %}
+
+{% if user.avaliador or salas %}
 <section class="secao">
   <div class="secao-cabeca"><div><h2>Minhas salas de entrevista</h2><p>Salas em que você está como avaliador(a).</p></div></div>
   {% if salas %}
@@ -58,4 +78,5 @@
   <div class="aviso-suave"><i class="bi bi-info-circle"></i> Quando você for designado(a) para uma sala de entrevista, ela aparece aqui.</div>
   {% endif %}
 </section>
+{% endif %}
 {% endblock %}
