@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% block titulo %}Segurança · {{ evento }} · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div><nav class="crumbs"><a href="{% url 'eventos:lista' %}">Eventos</a><i class="bi bi-chevron-right"></i><a href="{% url 'eventos:detalhe' evento.pk %}">{{ evento.nome }}</a><i class="bi bi-chevron-right"></i><span>Segurança</span></nav>
+    <h1>Aparelhos e segurança</h1>
+    <p class="sub">Juízes e avaliadores só lançam notas em aparelhos liberados por você.</p>
+  </div>
+  <div class="acoes">
+    <a class="btn btn-primary" href="{% url 'seguranca:qr' evento.pk %}"><i class="bi bi-qr-code"></i> Projetar QR code</a>
+  </div>
+</div>
+{% endblock %}
+{% block conteudo %}
+{% if not config.exigir_liberacao %}
+<div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i><div>A liberação de aparelhos está <strong>desligada</strong> neste evento: qualquer aparelho com login e senha de um juiz lança notas. <a href="?aba=config" class="fw-semibold">Ligar</a></div></div>
+{% endif %}
+
+<div class="grade-numeros mb-4">
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-people"></i> Pessoas com aparelho liberado</span><strong>{{ liberadas }}<span> / {{ total_pessoas }}</span></strong>
+    <div class="barra-progresso mt-2 {% if liberadas == total_pessoas and total_pessoas %}sucesso{% endif %}"><span style="width: {% widthratio liberadas total_pessoas|default:1 100 %}%"></span></div></div>
+  <div class="numero-cartao {% if pendentes %}alerta{% endif %}"><span class="rotulo"><i class="bi bi-person-raised-hand"></i> Pedidos aguardando</span><strong>{{ pendentes|length }}</strong>
+    <small>aprovação pela lista</small></div>
+  <a class="numero-cartao {% if n_alertas %}alerta{% endif %}" href="?aba=atividade&alertas=1"><span class="rotulo"><i class="bi bi-bell"></i> Alertas</span><strong>{{ n_alertas }}</strong>
+    <small>situações para conferir</small></a>
+  <div class="numero-cartao"><span class="rotulo"><i class="bi bi-calendar-check"></i> Liberação vale até</span><strong class="numero-data">{{ config.validade_efetiva|date:"d/m H:i" }}</strong>
+    <small>{% if config.validade %}definido por você{% else %}fim do evento{% endif %}</small></div>
+</div>
+
+{% if pendentes %}
+<div class="caixa-pedidos">
+  <div class="titulo"><i class="bi bi-person-raised-hand"></i> Pedidos de liberação · confira o código no celular da pessoa</div>
+  {% for ap in pendentes %}
+  <div class="pedido-linha">
+    <span class="avatar avatar-lista">{{ ap.usuario.iniciais }}</span>
+    <div class="info"><strong>{{ ap.usuario }}</strong>
+      <small>{{ ap.descricao }} · pedido às {{ ap.criado_em|time:"H:i" }}</small></div>
+    <span class="codigo-pedido mini">{{ ap.codigo_pedido }}</span>
+    <div class="acoes">
+      <form method="post" action="{% url 'seguranca:aparelho_acao' evento.pk ap.pk 'recusar' %}">{% csrf_token %}
+        <button class="btn btn-light btn-sm"><i class="bi bi-x-lg"></i> Recusar</button></form>
+      <form method="post" action="{% url 'seguranca:aparelho_acao' evento.pk ap.pk 'aprovar' %}">{% csrf_token %}
+        <button class="btn btn-success btn-sm"><i class="bi bi-check-lg"></i> Liberar</button></form>
+    </div>
+  </div>
+  {% endfor %}
+</div>
+{% endif %}
+
+<nav class="abas nav">
+  <a class="nav-link {% if aba == 'aparelhos' %}active{% endif %}" href="?aba=aparelhos">Pessoas e aparelhos</a>
+  <a class="nav-link {% if aba == 'atividade' %}active{% endif %}" href="?aba=atividade">Atividade{% if n_alertas %} <span class="chip chip-alerta ms-1">{{ n_alertas }}</span>{% endif %}</a>
+  <a class="nav-link {% if aba == 'config' %}active{% endif %}" href="?aba=config">Configurações</a>
+</nav>
+
+{% if aba == 'config' %}
+<form method="post" class="card"><div class="card-body">{% csrf_token %}
+  <div class="row g-3">
+    {% include "core/_campo.html" with campo=form.exigir_liberacao %}
+    {% include "core/_campo.html" with campo=form.validade col=6 %}
+    <div class="col-12"><hr class="my-1"></div>
+    {% include "core/_campo.html" with campo=form.janela_ativa %}
+    {% include "core/_campo.html" with campo=form.janela_margem_min col=3 %}
+  </div>
+  <p class="small text-muted mt-3 mb-0"><i class="bi bi-info-circle"></i> Quem organiza o evento não precisa liberar aparelho: o acesso de organizadores é protegido pela verificação em duas etapas.</p>
+</div>
+<div class="card-footer d-flex justify-content-end"><button class="btn btn-primary"><i class="bi bi-check-lg"></i> Salvar</button></div>
+</form>
+
+{% elif aba == 'atividade' %}
+<div class="segmentado mb-3">
+  <a href="?aba=atividade" class="{% if not so_alertas %}ativo{% endif %}">Tudo</a>
+  <a href="?aba=atividade&alertas=1" class="{% if so_alertas %}ativo{% endif %}">Só alertas</a>
+</div>
+<div class="card">
+  {% if atividades %}
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Aparelho · IP</th></tr></thead>
+    <tbody>
+    {% for a in atividades %}
+      <tr>
+        <td data-rotulo="Quando" class="text-nowrap">{{ a.criado_em|date:"d/m H:i:s" }}</td>
+        <td data-rotulo="Quem">{{ a.usuario|default:"—" }}</td>
+        <td data-rotulo="O quê" class="cel-larga"><span class="fw-semibold">{{ a.get_tipo_display }}</span>
+          {% if a.descricao %}<div class="small text-muted">{{ a.descricao }}</div>{% endif %}
+          {% if a.alerta %}<div class="mt-1"><span class="chip chip-alerta"><i class="bi bi-exclamation-triangle"></i> {{ a.alerta }}</span></div>{% endif %}</td>
+        <td data-rotulo="Aparelho · IP" class="small">{{ a.aparelho.descricao|default:a.navegador }}<div class="text-muted">{{ a.ip|default:"" }}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-journal-check"></i></div>
+    <h3>{% if so_alertas %}Nenhum alerta{% else %}Nada registrado ainda{% endif %}</h3>
+    <p class="small">Liberações, notas salvas e alterações aparecem aqui, com aparelho e IP.</p></div>
+  {% endif %}
+</div>
+
+{% else %}
+<form method="get" class="filtros"><input type="hidden" name="aba" value="aparelhos">
+  <div class="busca"><i class="bi bi-search"></i><input type="search" name="q" value="{{ q }}" placeholder="Buscar pessoa…" class="form-control" autocomplete="off"></div>
+</form>
+<div class="card">
+  {% if pessoas %}
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Pessoa</th><th>Situação</th><th>Aparelhos</th><th></th></tr></thead>
+    <tbody>
+    {% for p in pessoas %}
+      <tr>
+        <td class="cel-principal" data-rotulo="Pessoa"><span class="principal">{{ p.usuario }}</span>
+          <div class="etiquetas mt-1">{% for f in p.funcoes %}<span class="etiqueta">{{ f }}</span>{% endfor %}</div></td>
+        <td data-rotulo="Situação">{% if p.liberados %}<span class="chip chip-sucesso"><span class="ponto"></span> Liberado</span>
+          {% elif p.aparelhos %}<span class="chip chip-alerta"><span class="ponto"></span> Sem aparelho válido</span>
+          {% else %}<span class="chip"><span class="ponto"></span> Ainda não liberou</span>{% endif %}</td>
+        <td data-rotulo="Aparelhos" class="cel-larga">
+          {% for ap in p.aparelhos %}
+          <div class="aparelho-linha {% if not ap.valido %}inativo{% endif %}">
+            <div class="min-w-0"><i class="bi {% if 'iPhone' in ap.descricao or 'Android' in ap.descricao %}bi-phone{% else %}bi-laptop{% endif %}"></i> <strong>{{ ap.descricao }}</strong>
+              <div class="small text-muted">
+                {% if ap.valido %}{{ ap.get_metodo_display }} · {{ ap.liberado_em|date:"d/m H:i" }}{% if ap.liberado_por %} por {{ ap.liberado_por }}{% endif %}{% if ap.ultimo_uso %} · usado {{ ap.ultimo_uso|date:"d/m H:i" }}{% endif %}
+                {% elif ap.expirado %}Venceu em {{ ap.valido_ate|date:"d/m H:i" }}
+                {% else %}{{ ap.get_status_display }} {{ ap.encerrado_em|date:"d/m H:i" }}{% if ap.encerrado_por %} por {{ ap.encerrado_por }}{% endif %}{% endif %}
+              </div></div>
+            {% if ap.valido %}
+            <form method="post" action="{% url 'seguranca:aparelho_acao' evento.pk ap.pk 'revogar' %}" onsubmit="return confirm('Revogar este aparelho de {{ p.usuario|escapejs }}?')">{% csrf_token %}
+              <button class="btn btn-sm btn-texto-perigo" title="Revogar"><i class="bi bi-slash-circle"></i> Revogar</button></form>
+            {% endif %}
+          </div>
+          {% empty %}<span class="small text-muted">—</span>{% endfor %}
+        </td>
+        <td class="cel-acoes">{% if p.liberados|length > 1 %}
+          <form method="post" action="{% url 'seguranca:revogar_todos' evento.pk %}" onsubmit="return confirm('Revogar todos os aparelhos de {{ p.usuario|escapejs }}?')">{% csrf_token %}
+            <input type="hidden" name="usuario" value="{{ p.usuario.pk }}"><button class="btn btn-sm btn-light">Revogar todos</button></form>{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}
+  <div class="vazio-estado"><div class="icone-suave"><i class="bi bi-people"></i></div>
+    <h3>{% if q %}Ninguém encontrado{% else %}Ninguém nas arenas e salas ainda{% endif %}</h3>
+    <p class="small">Coloque juízes nas arenas e avaliadores nas salas, na edição de cada modalidade.</p></div>
+  {% endif %}
+</div>
+{% if liberadas %}
+<form method="post" action="{% url 'seguranca:revogar_todos' evento.pk %}" class="text-end mt-3" onsubmit="return confirm('Revogar TODOS os aparelhos liberados neste evento? Todos vão precisar liberar de novo.')">{% csrf_token %}
+  <button class="btn btn-sm btn-texto-perigo"><i class="bi bi-slash-circle"></i> Revogar todos os aparelhos do evento</button></form>
+{% endif %}
+{% endif %}
+{% endblock %}

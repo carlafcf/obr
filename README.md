@@ -96,6 +96,26 @@ tests/         testes automatizados
   avaliador por equipe, nota = média das avaliações enviadas, alerta quando os avaliadores divergem em 20 pontos
   percentuais ou mais, detalhe por pergunta, devolução para rascunho e exportação para Excel.
 
+## Segurança
+
+- **Liberação de aparelho por evento.** Juízes e avaliadores só abrem fichas e salvam notas em aparelhos liberados pelo organizador.
+  - Em *Evento → Aparelhos e segurança → Projetar QR code*, o organizador projeta um QR code. O código muda a cada 30 s e só vale enquanto a tela estiver aberta.
+  - O juiz, logado no próprio celular, lê o QR code ou digita o código de 6 dígitos.
+  - Plano B: o juiz toca em *Pedir liberação* e mostra um código de 4 letras. O organizador confere e aprova na lista.
+  - A liberação vale até o fim do evento, ou até a data e hora que o organizador escolher. O organizador pode revogar um aparelho, uma pessoa ou todos.
+  - Os organizadores do evento não precisam liberar aparelho.
+- **Verificação em duas etapas** para administradores e organizadores, com app autenticador.
+  - É pedida a cada 30 dias por aparelho.
+  - Na ativação aparecem 8 códigos de recuperação.
+  - O administrador pode redefinir a verificação em *Administração → Segurança*, ou pelo terminal: `python manage.py desativar_2fa <login>`.
+- **Limite de tentativas.** Depois de 5 senhas erradas em 15 minutos, aquele login fica bloqueado; vale o mesmo para os códigos. Administradores e organizadores precisam de senha com pelo menos 10 caracteres.
+- **Registro de atividade.** Cada nota salva ou alterada registra pessoa, aparelho, IP e horário. Aparecem alertas para:
+  - aparelho liberado há menos de 5 minutos;
+  - outro aparelho da mesma pessoa usado nos últimos 30 minutos;
+  - nota salva fora do horário da modalidade.
+- **Janela de horário (opcional, por evento).** Juízes e avaliadores só lançam notas no dia e horário da modalidade, com uma margem. Fora disso, só o organizador.
+- A variável `OBR_SEGURANCA=0` desliga a liberação de aparelho e a verificação em duas etapas. Os testes automáticos fazem isso.
+
 ## Dados e bibliotecas de terceiros
 
 - Municípios: `eventos/dados/municipios.json`, gerado a partir do dataset

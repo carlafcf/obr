@@ -105,6 +105,18 @@ class UsuarioEditarForm(EmailUnicoMixin, NomeObrigatorioMixin, FormBase):
         model = Usuario
         fields = ["first_name", "last_name", "username", "email", "papel", "avaliador", "is_active"]
 
+    def _post_clean(self):
+        super()._post_clean()
+        senha = self.cleaned_data.get("nova_senha")
+        if senha:
+            from django.contrib.auth.password_validation import validate_password
+            from django.core.exceptions import ValidationError
+
+            try:
+                validate_password(senha, self.instance)
+            except ValidationError as e:
+                self.add_error("nova_senha", e)
+
     def save(self, commit=True):
         usuario = super().save(commit=False)
         if self.cleaned_data.get("nova_senha"):

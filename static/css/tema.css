@@ -886,3 +886,60 @@ a.numero-cartao:hover { color: inherit; border-color: var(--i200); }
 .nota-rodada small { font-size: 0.7rem; color: var(--c-muted); }
 .nota-rodada.alterada small { color: #b45309; }
 @media (max-width: 991.98px) { .tabela-rodadas .nota-rodada { align-items: flex-start; padding: 0; } }
+
+/* ---------------------------------------------- segurança: liberação de aparelho */
+.cartao-liberar { max-width: 30rem; margin: 0 auto; background: #fff; border: 1px solid var(--c-border); border-radius: var(--radius);
+  box-shadow: var(--shadow-sm); padding: 28px 24px; }
+.icone-liberar { width: 64px; height: 64px; margin: 0 auto 14px; border-radius: 20px; display: grid; place-items: center; font-size: 1.9rem;
+  background: var(--i100); color: var(--i700); }
+.icone-liberar.sucesso { background: #d1fae5; color: #047857; }
+.icone-liberar.espera { background: #fef3c7; color: #b45309; }
+.passos-liberar { padding-left: 1.2rem; font-size: 0.92rem; color: var(--z700); margin-bottom: 12px; }
+.passos-liberar li + li { margin-top: 6px; }
+.entrada-codigo { font-size: 1.35rem; font-weight: 750; letter-spacing: 0.25em; text-align: center; font-variant-numeric: tabular-nums; }
+.entrada-codigo::placeholder { color: var(--z300); }
+.form-codigo .btn { flex: none; }
+.plano-b { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 10px; margin-top: 20px; padding: 12px 14px;
+  border-radius: var(--radius-sm); background: var(--z50); border: 1px dashed var(--z300); }
+.codigo-pedido { font-size: 3rem; font-weight: 800; letter-spacing: 0.3em; text-align: center; font-variant-numeric: tabular-nums;
+  background: var(--i50); color: var(--i700); border-radius: var(--radius); padding: 12px 0 12px 0.3em; margin-bottom: 12px; }
+.codigo-pedido.mini { font-size: 1.1rem; letter-spacing: 0.2em; padding: 4px 8px 4px calc(8px + 0.2em); margin: 0; border-radius: 10px; }
+.funcoes-liberar { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; margin-top: 20px; font-size: 0.8rem; }
+.aparelho-linha { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.aparelho-linha + .aparelho-linha { margin-top: 8px; padding-top: 8px; border-top: 1px dashed var(--z200); }
+.aparelho-linha.inativo { opacity: 0.6; }
+.numero-cartao strong.numero-data { font-size: 1.4rem; }
+.aviso-liberacao { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 14px; padding: 12px 16px; border-radius: var(--radius);
+  margin-bottom: 16px; font-size: 0.9rem; border: 1px solid var(--c-border); background: #fff; }
+.aviso-liberacao .info { flex: 1; min-width: 200px; }
+.aviso-liberacao.ok { border-color: #a7f3d0; background: #ecfdf5; }
+.aviso-liberacao.pendente { border-color: #fde68a; background: #fffbeb; }
+
+/* tela projetada com o QR code */
+.projecao { min-height: 100vh; display: flex; flex-direction: column; padding: 24px 40px; background: radial-gradient(circle at 20% 0%, var(--i50), #fff 60%); }
+.projecao-topo { display: flex; align-items: center; gap: 20px; }
+.projecao-evento { flex: 1; font-weight: 700; color: var(--z600); }
+.projecao-corpo { flex: 1; display: flex; align-items: center; justify-content: center; gap: 56px; flex-wrap: wrap; padding: 24px 0; }
+.projecao-qr { background: #fff; border-radius: 28px; padding: 18px; box-shadow: 0 20px 50px rgba(24, 24, 27, 0.12); border: 1px solid var(--c-border); }
+.projecao-qr svg { width: min(56vh, 80vw); height: auto; display: block; }
+.projecao-texto { max-width: 34rem; }
+.projecao-texto h1 { font-size: clamp(1.8rem, 3.5vw, 3rem); font-weight: 800; letter-spacing: -0.03em; }
+.projecao-texto ol { font-size: clamp(1rem, 1.6vw, 1.35rem); color: var(--z700); padding-left: 1.3em; }
+.projecao-codigo { font-size: clamp(3rem, 7vw, 6rem); font-weight: 800; letter-spacing: 0.08em; color: var(--i700); font-variant-numeric: tabular-nums; line-height: 1.1; }
+.projecao-tempo { max-width: 22rem; margin: 10px 0 18px; }
+.projecao-tempo .barra-progresso span { transition: width 1s linear; }
+.projecao-tempo small { color: var(--c-muted); }
+.projecao-numeros { display: flex; flex-wrap: wrap; gap: 10px 24px; font-size: 1.05rem; color: var(--z700); }
+.projecao-numeros a { color: #b45309; }
+.projecao-rodape { text-align: center; color: var(--c-muted); font-size: 0.9rem; margin: 0; }
+@media (max-width: 767.98px) { .projecao { padding: 16px; } .projecao-corpo { gap: 24px; } }
+
+/* telas de verificação em duas etapas */
+.tela-centro { min-height: 100vh; display: grid; place-items: center; padding: 24px 16px; background: radial-gradient(circle at 50% 0%, var(--i50), var(--z50) 70%); }
+.tela-centro-cartao { width: 100%; max-width: 27rem; background: #fff; border: 1px solid var(--c-border); border-radius: var(--radius);
+  box-shadow: 0 20px 50px rgba(24, 24, 27, 0.08); padding: 28px 24px; }
+.qr-2fa { display: flex; justify-content: center; margin: 4px 0 10px; }
+.qr-2fa svg { width: 190px; height: auto; }
+.chave-2fa { display: block; margin-top: 6px; padding: 8px 10px; background: var(--z50); border-radius: 8px; word-break: break-all; font-size: 0.85rem; }
+.codigos-recuperacao { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 16px 0; padding: 14px; background: var(--z50);
+  border: 1px dashed var(--z300); border-radius: var(--radius-sm); text-align: center; font-size: 1.05rem; font-weight: 650; }

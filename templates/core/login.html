@@ -23,8 +23,8 @@
       <h1>Bem-vindo(a) de volta</h1>
       <p class="entrada-sub">Entre com seu login e senha para continuar.</p>
       <form method="post">{% csrf_token %}
-        {% if form.errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>Login ou senha inválidos.</div></div>{% endif %}
-        <label class="entrada-campo">Login<input name="username" class="form-control" placeholder="seu.login" autofocus required autocomplete="username"></label>
+        {% if form.errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{% for e in form.non_field_errors.as_data %}{% if e.code == 'bloqueado' %}{{ e.message }}{% else %}Login ou senha inválidos.{% endif %}{% empty %}Login ou senha inválidos.{% endfor %}</div></div>{% endif %}
+        <label class="entrada-campo">Login<input name="username" class="form-control" value="{{ form.username.value|default:'' }}" placeholder="seu.login" autofocus required autocomplete="username"></label>
         <label class="entrada-campo">Senha<input type="password" name="password" class="form-control" placeholder="••••••••" required autocomplete="current-password"></label>
         <input type="hidden" name="next" value="{{ next }}">
         <button class="btn btn-primary btn-grande w-100 justify-content-center">Entrar</button>

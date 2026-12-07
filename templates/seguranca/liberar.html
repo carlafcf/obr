@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block titulo %}Liberar aparelho · OBR Prática{% endblock %}
+{% block classe_corpo %}pagina-avaliar{% endblock %}
+{% block conteudo %}
+<div class="cartao-liberar">
+  <div class="text-center mb-3">
+    {% if aparelho.valido %}
+      <div class="icone-liberar sucesso"><i class="bi bi-shield-check"></i></div>
+      <h1 class="h4 mb-1">Aparelho liberado</h1>
+      <p class="text-muted mb-0">{{ evento }}<br>Vale até {{ aparelho.valido_ate|date:"d/m \à\s H:i" }}.</p>
+    {% elif aparelho.status == 'pendente' %}
+      <div class="icone-liberar espera"><i class="bi bi-hourglass-split"></i></div>
+      <h1 class="h4 mb-1">Aguardando o organizador</h1>
+      <p class="text-muted mb-0">Mostre este código ao organizador do evento:</p>
+    {% else %}
+      <div class="icone-liberar"><i class="bi bi-phone-vibrate"></i></div>
+      <h1 class="h4 mb-1">Liberar este aparelho</h1>
+      <p class="text-muted mb-0">{{ evento }}</p>
+    {% endif %}
+  </div>
+
+  {% if not funcoes %}
+    <div class="alert alert-warning"><i class="bi bi-exclamation-triangle-fill"></i>
+      <div>Você não está em nenhuma arena ou sala deste evento. Peça ao organizador para incluir você.</div></div>
+  {% elif aparelho.valido %}
+    <a href="{{ voltar }}" class="btn btn-primary btn-grande w-100 justify-content-center">Continuar <i class="bi bi-arrow-right"></i></a>
+  {% elif aparelho.status == 'pendente' %}
+    <div class="codigo-pedido" aria-label="Código do pedido">{{ aparelho.codigo_pedido }}</div>
+    <p class="small text-muted text-center mb-3"><span class="spinner-border spinner-border-sm me-1"></span> Esta tela atualiza sozinha quando o organizador aprovar.</p>
+    <form method="post" class="text-center">{% csrf_token %}<input type="hidden" name="next" value="{{ voltar }}">
+      <button name="cancelar" value="1" class="btn btn-link">Cancelar pedido</button></form>
+    <hr class="my-3">
+    <p class="small text-muted text-center mb-2">Ou digite o código que está projetado:</p>
+    {% include "seguranca/_form_codigo.html" %}
+  {% else %}
+    {% if aparelho.status == 'revogado' %}<div class="alert alert-danger"><i class="bi bi-slash-circle"></i><div>O organizador revogou a liberação deste aparelho. Para voltar a usar, libere de novo.</div></div>
+    {% elif aparelho.status == 'recusado' %}<div class="alert alert-danger"><i class="bi bi-x-circle"></i><div>O organizador recusou o pedido deste aparelho.</div></div>
+    {% elif aparelho.expirado %}<div class="alert alert-warning"><i class="bi bi-clock-history"></i><div>A liberação deste aparelho venceu em {{ aparelho.valido_ate|date:"d/m \à\s H:i" }}.</div></div>{% endif %}
+    <ol class="passos-liberar">
+      <li><strong>Aponte a câmera do celular</strong> para o QR code que o organizador está projetando e abra o link.</li>
+      <li>Ou <strong>digite o código de 6 dígitos</strong> que aparece embaixo do QR:</li>
+    </ol>
+    {% include "seguranca/_form_codigo.html" %}
+    <div class="plano-b">
+      <div class="small"><strong>Sem acesso ao QR code?</strong> Peça para o organizador aprovar este aparelho na lista.</div>
+      <form method="post">{% csrf_token %}<input type="hidden" name="next" value="{{ voltar }}">
+        <button name="pedir" value="1" class="btn btn-light btn-sm"><i class="bi bi-person-check"></i> Pedir liberação</button></form>
+    </div>
+  {% endif %}
+
+  {% if funcoes %}
+  <div class="funcoes-liberar"><span class="text-muted">Você avalia em:</span>
+    {% for f in funcoes %}<span class="etiqueta">{{ f }}</span>{% endfor %}</div>
+  {% endif %}
+  <p class="small text-muted text-center mt-3 mb-0"><i class="bi bi-info-circle"></i> A liberação é por segurança: com ela, só aparelhos conferidos pelo organizador lançam notas.</p>
+</div>
+{% if aparelho.status == 'pendente' %}
+<script>
+  (function () {
+    const url = "{% url 'seguranca:situacao' evento.pk %}";
+    setInterval(async () => {
+      try {
+        const r = await fetch(url, { headers: { "Accept": "application/json" } });
+        const d = await r.json();
+        if (d.valido) location.href = "{{ voltar|escapejs }}"; else if (d.status !== "pendente") location.reload();
+      } catch (e) {}
+    }, 4000);
+  })();
+</script>
+{% endif %}
+{% endblock %}

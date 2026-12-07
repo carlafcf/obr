@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block corpo %}
+<div class="tela-centro">
+  <div class="tela-centro-cartao">
+    <div class="text-center mb-3">{% include "core/_logo.html" %}</div>
+    {% for m in messages %}<div class="alert alert-{% if m.tags == 'error' %}danger{% else %}{{ m.tags }}{% endif %}"><div>{{ m }}</div></div>{% endfor %}
+    {% block cartao %}{% endblock %}
+    <form method="post" action="{% url 'logout' %}" class="text-center mt-3">{% csrf_token %}
+      <button class="btn btn-link btn-sm text-muted">Sair e entrar com outra conta</button></form>
+  </div>
+</div>
+{% endblock %}

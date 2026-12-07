@@ -10,6 +10,8 @@ from django.views import View
 
 from equipes.models import Equipe
 from eventos.mixins import ModalidadeMixin
+from seguranca import servico as seguranca
+from seguranca.models import Atividade
 from eventos.models import SalaEntrevista
 
 from . import formulario as motor
@@ -52,6 +54,9 @@ class MinhasSalas(LoginRequiredMixin, TemplateView):
         ctx["salas"] = salas
         from rodadas.views import arenas_do_usuario
         ctx["arenas"] = arenas_do_usuario(self.request.user)
+        eventos = {s["sala"].modalidade_evento.evento for s in salas}
+        eventos |= {a["arena"].modalidade_evento.evento for a in ctx["arenas"]}
+        ctx["liberacoes"] = seguranca.situacao_eventos(self.request, sorted(eventos, key=lambda e: e.data_inicio))
         return ctx
 
 
@@ -70,6 +75,8 @@ class SalaMixin(LoginRequiredMixin):
         self.eh_avaliador = self.sala.avaliadores.filter(pk=request.user.pk).exists()
         if not (self.eh_avaliador or self.evento.pode_gerenciar(request.user)):
             raise PermissionDenied
+        if seguranca.precisa_liberar(request, self.evento):
+            return seguranca.redirecionar_liberacao(request, self.evento)
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -121,6 +128,12 @@ class Avaliar(SalaMixin, TemplateView):
         self._preparar()
         if not self.eh_avaliador or not self.formulario_usado:
             raise PermissionDenied
+        bloqueio = seguranca.fora_da_janela(request, self.modalidade)
+        if bloqueio:
+            messages.error(request, bloqueio)
+            seguranca.registrar(request, Atividade.Tipo.BLOQUEIO, f"Entrevista de {self.equipe} fora do horário",
+                                evento=self.evento)
+            return redirect("avaliacoes:avaliar", self.sala.pk, self.equipe.pk)
         enviar = "enviar" in request.POST
         form = motor.RespostasForm(request.POST, perguntas=self.perguntas, exigir=enviar)
         if not form.is_valid():
@@ -133,6 +146,11 @@ class Avaliar(SalaMixin, TemplateView):
         avaliacao.sala = self.sala
         ja_enviada = avaliacao.pk and avaliacao.enviada
         motor.salvar(avaliacao, form, enviar=enviar or ja_enviada)
+        if enviar or ja_enviada:
+            seguranca.registrar_nota(
+                request, self.modalidade,
+                f"Entrevista · {self.equipe} ({self.sala}): {avaliacao.total:g} pts"
+                + (" — alterada depois de enviada" if ja_enviada else ""), alteracao=bool(ja_enviada))
         if enviar:
             messages.success(request, f"Avaliação de {self.equipe} enviada ({avaliacao.total:g} pts).")
             itens, _ = _progresso(self.sala, request.user)
@@ -229,5 +247,7 @@ class ReabrirAvaliacao(ModalidadeMixin, View):
         a = get_object_or_404(Avaliacao, pk=kwargs["pk"], equipe__modalidade_evento=self.modalidade)
         a.status, a.enviada_em = Avaliacao.Status.RASCUNHO, None
         a.save(update_fields=["status", "enviada_em", "atualizada_em"])
+        seguranca.registrar(request, Atividade.Tipo.ALTERACAO,
+                            f"Reabriu a entrevista de {a.equipe} avaliada por {a.avaliador}", evento=self.evento)
         messages.success(request, f"A avaliação de {a.avaliador} voltou para rascunho.")
         return redirect("avaliacoes:resultado_equipe", self.evento.pk, self.modalidade.pk, a.equipe_id)

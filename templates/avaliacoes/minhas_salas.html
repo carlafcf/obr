@@ -6,6 +6,14 @@
 </div>
 {% endblock %}
 {% block conteudo %}
+{% for l in liberacoes %}
+<div class="aviso-liberacao {% if l.aparelho.valido %}ok{% elif l.aparelho.status == 'pendente' %}pendente{% endif %}">
+  <i class="bi {% if l.aparelho.valido %}bi-shield-check text-success{% else %}bi-shield-exclamation{% endif %} fs-4"></i>
+  <div class="info"><strong>{{ l.evento }}</strong><br>
+    <span class="small text-muted">{% if l.aparelho.valido %}Este aparelho está liberado até {{ l.aparelho.valido_ate|date:"d/m \à\s H:i" }}.{% elif l.aparelho.status == 'pendente' %}Pedido de liberação aguardando o organizador (código {{ l.aparelho.codigo_pedido }}).{% else %}Libere este aparelho para lançar notas neste evento.{% endif %}</span></div>
+  {% if not l.aparelho.valido %}<a class="btn btn-primary btn-sm" href="{% url 'seguranca:liberar' l.evento.pk %}?next={{ request.path|urlencode }}"><i class="bi bi-qr-code-scan"></i> Liberar aparelho</a>{% endif %}
+</div>
+{% endfor %}
 {% if arenas %}
 <h2 class="h5 mb-3">Arenas · rodadas</h2>
 <div class="grade-salas mb-4">

@@ -1,0 +1,65 @@
+{% extends "base.html" %}
+{% block titulo %}Segurança · OBR Prática{% endblock %}
+{% block cabecalho %}
+<div class="page-header">
+  <div><h1>Segurança</h1><p class="sub">Verificação em duas etapas dos gestores, logins bloqueados e acessos ao sistema.</p></div>
+</div>
+{% endblock %}
+{% block conteudo %}
+<div class="secao-cabeca"><div><h2 class="h5 mb-0">Administradores e organizadores</h2>
+  <p class="small text-muted mb-0">Todos confirmam o login com app autenticador, a cada 30 dias por aparelho.</p></div></div>
+<div class="card mb-4">
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Pessoa</th><th>Papel</th><th>Duas etapas</th><th></th></tr></thead>
+    <tbody>
+    {% for g in gestores %}
+    <tr>
+      <td class="cel-principal" data-rotulo="Pessoa"><span class="principal">{{ g.usuario }}</span><div class="small text-muted">{{ g.usuario.username }}</div></td>
+      <td data-rotulo="Papel">{{ g.usuario.get_papel_display }}</td>
+      <td data-rotulo="Duas etapas">{% if g.df.ativo %}<span class="chip chip-sucesso"><span class="ponto"></span> Ativa desde {{ g.df.ativado_em|date:"d/m/Y" }}</span>
+        <div class="small text-muted mt-1">{{ g.df.codigos_recuperacao|length }} código(s) de recuperação</div>
+        {% else %}<span class="chip chip-alerta"><span class="ponto"></span> Configura no próximo acesso</span>{% endif %}</td>
+      <td class="cel-acoes">{% if g.df.ativo %}
+        <form method="post" action="{% url 'seguranca:redefinir_2fa' g.usuario.pk %}" onsubmit="return confirm('Redefinir a verificação de {{ g.usuario|escapejs }}? A pessoa vai cadastrar o app autenticador de novo.')">{% csrf_token %}
+          <button class="btn btn-sm btn-light"><i class="bi bi-arrow-counterclockwise"></i> Redefinir</button></form>{% endif %}</td>
+    </tr>
+    {% endfor %}
+    </tbody></table></div>
+</div>
+
+<div class="secao-cabeca"><div><h2 class="h5 mb-0">Senhas erradas recentes</h2>
+  <p class="small text-muted mb-0">Depois de 5 erros em 15 minutos, o login fica bloqueado até completar 15 minutos do primeiro erro.</p></div></div>
+<div class="card mb-4">
+  {% if bloqueios %}
+  {% for b in bloqueios %}
+  <div class="pedido-linha">
+    <div class="info"><strong>{{ b.chave }}</strong><small>{{ b.n }} erro(s) · último às {{ b.ultima|date:"H:i" }}</small></div>
+    {% if b.minutos %}<span class="chip chip-perigo"><i class="bi bi-lock"></i> Bloqueado por {{ b.minutos }} min</span>{% endif %}
+    <div class="acoes"><form method="post" action="{% url 'seguranca:desbloquear' %}">{% csrf_token %}<input type="hidden" name="chave" value="{{ b.chave }}">
+      <button class="btn btn-sm btn-light"><i class="bi bi-unlock"></i> {% if b.minutos %}Desbloquear{% else %}Zerar erros{% endif %}</button></form></div>
+  </div>
+  {% endfor %}
+  {% else %}<div class="aviso-suave m-3"><i class="bi bi-check2-circle"></i> Nenhuma senha errada nos últimos 15 minutos.</div>{% endif %}
+</div>
+
+<div class="secao-cabeca"><div><h2 class="h5 mb-0">Acessos</h2>
+  <p class="small text-muted mb-0">Logins e verificações. O que acontece em cada evento fica em <em>Aparelhos e segurança</em> do evento.</p></div></div>
+<div class="card">
+  {% if atividades %}
+  <div class="table-responsive"><table class="table tabela tabela-cartoes">
+    <thead><tr><th>Quando</th><th>Quem</th><th>O quê</th><th>Aparelho · IP</th></tr></thead>
+    <tbody>
+    {% for a in atividades %}
+      <tr>
+        <td data-rotulo="Quando" class="text-nowrap">{{ a.criado_em|date:"d/m H:i:s" }}</td>
+        <td data-rotulo="Quem">{{ a.usuario|default:"—" }}</td>
+        <td data-rotulo="O quê" class="cel-larga"><span class="fw-semibold">{{ a.get_tipo_display }}</span>
+          {% if a.descricao %}<div class="small text-muted">{{ a.descricao }}</div>{% endif %}
+          {% if a.alerta %}<div class="mt-1"><span class="chip chip-alerta"><i class="bi bi-exclamation-triangle"></i> {{ a.alerta }}</span></div>{% endif %}</td>
+        <td data-rotulo="Aparelho · IP" class="small">{{ a.navegador }}<div class="text-muted">{{ a.ip|default:"" }}</div></td>
+      </tr>
+    {% endfor %}
+    </tbody></table></div>
+  {% else %}<div class="vazio-estado"><h3>Nada registrado ainda</h3></div>{% endif %}
+</div>
+{% endblock %}

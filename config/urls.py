@@ -2,9 +2,11 @@ from django.contrib import admin
 from django.contrib.auth import views as auth_views
 from django.urls import include, path
 
+from seguranca.views import Entrar
+
 urlpatterns = [
     path("django-admin/", admin.site.urls),
-    path("entrar/", auth_views.LoginView.as_view(template_name="core/login.html"), name="login"),
+    path("entrar/", Entrar.as_view(), name="login"),
     path("sair/", auth_views.LogoutView.as_view(), name="logout"),
     path("", include("core.urls")),
     path("administracao/formularios/", include("entrevistas.urls")),
@@ -14,4 +16,5 @@ urlpatterns = [
     path("eventos/", include("cronograma.urls")),
     path("", include("avaliacoes.urls")),
     path("", include("rodadas.urls")),
+    path("", include("seguranca.urls")),
 ]

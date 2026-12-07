@@ -12,6 +12,7 @@
   <div class="hero-acoes">
     <a href="{% url 'eventos:modalidade_criar' evento.pk %}" class="btn btn-branco"><i class="bi bi-plus-lg"></i> Modalidade</a>
     <a href="{% url 'cronograma:evento' evento.pk %}" class="btn btn-vidro"><i class="bi bi-calendar3"></i> Cronograma geral</a>
+    <a href="{% url 'seguranca:evento' evento.pk %}" class="btn btn-vidro"><i class="bi bi-shield-lock"></i> Aparelhos e segurança</a>
     <a href="{% url 'eventos:editar' evento.pk %}" class="btn btn-vidro"><i class="bi bi-pencil"></i> Editar</a>
   </div>
 </section>

@@ -1,0 +1,8 @@
+<form method="post" class="form-codigo" novalidate>{% csrf_token %}<input type="hidden" name="next" value="{% firstof voltar next %}">
+  {% for e in form.non_field_errors %}<div class="alert alert-danger"><i class="bi bi-x-circle-fill"></i><div>{{ e }}</div></div>{% endfor %}
+  <div class="d-flex gap-2">
+    {{ form.codigo }}
+    <button class="btn btn-primary">{{ rotulo_botao|default:"Liberar" }}</button>
+  </div>
+  {% for e in form.codigo.errors %}<div class="erro-campo">{{ e }}</div>{% endfor %}
+</form>

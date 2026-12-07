@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block titulo %}Liberar aparelhos · {{ evento }}{% endblock %}
+{% block corpo %}
+<div class="projecao">
+  <div class="projecao-topo">
+    {% include "core/_logo.html" %}
+    <div class="projecao-evento">{{ evento }}</div>
+    <form method="post" action="{% url 'seguranca:qr_fechar' evento.pk %}">{% csrf_token %}
+      <button class="btn btn-light"><i class="bi bi-x-lg"></i> Encerrar</button></form>
+  </div>
+  <div class="projecao-corpo">
+    <div class="projecao-qr" id="qr">{{ dados.svg|safe }}</div>
+    <div class="projecao-texto">
+      <h1>Libere seu aparelho</h1>
+      <ol>
+        <li>Entre no sistema no <strong>seu celular</strong>, com seu login.</li>
+        <li>Aponte a câmera para o QR code e abra o link.</li>
+        <li>Ou, em <em>Avaliar</em>, digite o código:</li>
+      </ol>
+      <div class="projecao-codigo" id="codigo">{{ dados.codigo }}</div>
+      <div class="projecao-tempo"><div class="barra-progresso"><span id="barra" style="width:100%"></span></div>
+        <small>Novo código em <strong id="restam">{{ dados.restam }}</strong> s</small></div>
+      <div class="projecao-numeros">
+        <span><i class="bi bi-shield-check"></i> <strong id="liberadas">{{ liberadas }}</strong> aparelho(s) liberado(s)</span>
+        <a href="{% url 'seguranca:evento' evento.pk %}" target="_blank" id="link-pedidos" class="d-none"><i class="bi bi-person-raised-hand"></i> <strong id="pendentes">0</strong> pedido(s) aguardando</a>
+      </div>
+    </div>
+  </div>
+  <p class="projecao-rodape">A liberação vale até {{ config.validade_efetiva|date:"d/m/Y \à\s H:i" }}. Os códigos só funcionam enquanto esta tela estiver aberta.</p>
+</div>
+<script>
+(function () {
+  const url = "{% url 'seguranca:qr_codigo' evento.pk %}";
+  const passo = {{ dados.passo }};
+  let restam = {{ dados.restam }};
+  const el = (id) => document.getElementById(id);
+  function mostrar() {
+    el("restam").textContent = restam;
+    el("barra").style.width = (restam / passo * 100) + "%";
+  }
+  async function atualizar() {
+    try {
+      const d = await (await fetch(url, { headers: { "Accept": "application/json" } })).json();
+      el("qr").innerHTML = d.svg;
+      el("codigo").textContent = d.codigo;
+      el("liberadas").textContent = d.liberadas;
+      el("pendentes").textContent = d.pendentes;
+      el("link-pedidos").classList.toggle("d-none", !d.pendentes);
+      restam = d.restam;
+    } catch (e) { restam = 3; }
+    mostrar();
+  }
+  setInterval(() => { restam -= 1; if (restam <= 0) atualizar(); else mostrar(); }, 1000);
+  // mantém os códigos valendo e os números em dia, mesmo sem troca de código
+  setInterval(atualizar, 15000);
+  mostrar();
+})();
+</script>
+{% endblock %}

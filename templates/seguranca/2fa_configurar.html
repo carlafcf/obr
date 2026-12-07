@@ -1,0 +1,16 @@
+{% extends "seguranca/_tela_centro.html" %}
+{% block titulo %}Verificação em duas etapas · OBR Prática{% endblock %}
+{% block cartao %}
+<div class="icone-liberar"><i class="bi bi-shield-lock"></i></div>
+<h1 class="h4 text-center mb-1">Proteja sua conta</h1>
+<p class="text-muted text-center small">Administradores e organizadores confirmam o login com um código do celular. Leva 1 minuto e é feito uma vez só.</p>
+<ol class="passos-liberar">
+  <li>Instale um <strong>app autenticador</strong> no celular: Google Authenticator, Microsoft Authenticator ou similar.</li>
+  <li>No app, toque em <strong>adicionar</strong> e leia este QR code:</li>
+</ol>
+<div class="qr-2fa">{{ svg|safe }}</div>
+<details class="small text-muted mb-3"><summary>Não consegue ler? Digite a chave</summary>
+  <code class="chave-2fa">{{ segredo }}</code></details>
+<ol class="passos-liberar" start="3"><li>Digite o código de 6 dígitos que o app mostra:</li></ol>
+{% include "seguranca/_form_codigo.html" with rotulo_botao="Ativar" voltar=next %}
+{% endblock %}

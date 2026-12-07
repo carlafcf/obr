@@ -37,6 +37,7 @@ def administracao(request):
     from entrevistas.models import FormularioEntrevista
     from pontuacao.models import RegraNotaFinal
     from rodadas.models import FichaRodada
+    from seguranca.models import DoisFatores
 
     if not request.user.eh_admin:
         raise PermissionDenied
@@ -51,6 +52,8 @@ def administracao(request):
          "Como a nota final é composta"),
         (reverse("eventos:lista"), "bi-calendar-event", "Eventos", Evento.objects.count(),
          "Todos os eventos cadastrados"),
+        (reverse("seguranca:admin"), "bi-shield-lock", "Segurança", DoisFatores.objects.filter(ativo=True).count(),
+         "Verificação em duas etapas, logins bloqueados e acessos"),
     ]
     return render(request, "core/administracao.html", {"itens": itens})
 

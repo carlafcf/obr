@@ -11,6 +11,8 @@ from django.views.generic import TemplateView
 
 from equipes.models import Equipe
 from eventos.mixins import ModalidadeMixin
+from seguranca import servico as seguranca
+from seguranca.models import Atividade
 from eventos.models import Arena
 
 from . import servico
@@ -50,6 +52,8 @@ class ArenaMixin(LoginRequiredMixin):
         self.eh_gestor = self.evento.pode_gerenciar(request.user)
         if not (self.eh_juiz or self.eh_gestor):
             raise PermissionDenied
+        if seguranca.precisa_liberar(request, self.evento):
+            return seguranca.redirecionar_liberacao(request, self.evento)
         return super().dispatch(request, *args, **kwargs)
 
     def get_context_data(self, **kwargs):
@@ -160,6 +164,12 @@ class Pontuar(ArenaMixin, _FichaBase):
             return redirect("rodadas:pontuar", self.arena.pk, self.equipe.pk, self.numero)
         if not self.ficha:
             raise PermissionDenied
+        bloqueio = seguranca.fora_da_janela(request, self.modalidade)
+        if bloqueio:
+            messages.error(request, bloqueio)
+            seguranca.registrar(request, Atividade.Tipo.BLOQUEIO,
+                                f"Rodada {self.numero} de {self.equipe} fora do horário", evento=self.evento)
+            return redirect("rodadas:arena", self.arena.pk)
         parametros = list(self.ficha.parametros.all())
         qtds, tempo, obs, erros = self.ler_post(parametros)
         if erros:
@@ -168,6 +178,8 @@ class Pontuar(ArenaMixin, _FichaBase):
         registro = RegistroRodada(equipe=self.equipe, numero=self.numero, arena=self.arena, juiz=request.user,
                                   ficha=self.ficha)
         servico.salvar(registro, parametros, qtds, tempo, obs)
+        seguranca.registrar_nota(request, self.modalidade,
+                                 f"Rodada {self.numero} · {self.equipe} ({self.arena}): {_num(registro.pontos)} pts")
         messages.success(request, f"{self.equipe} · rodada {self.numero}: {_num(registro.pontos)} pontos salvos.")
         return redirect(reverse("rodadas:pontuar", args=[self.arena.pk, self.equipe.pk, self.numero]) + "?salvo=1")
 
@@ -229,6 +241,10 @@ class Editar(_RegistroMixin, _FichaBase):
                 self.ficha, self.parametros, qtds, tempo, obs, erros)))
         antes = self.registro.pontos
         servico.salvar(self.registro, self.parametros, qtds, tempo, obs, alterado_por=request.user)
+        seguranca.registrar_nota(
+            request, self.modalidade,
+            f"Rodada {self.numero} · {self.registro.equipe}: {_num(antes)} → {_num(self.registro.pontos)} pts",
+            alteracao=True)
         messages.success(request, f"Rodada alterada: {_num(antes)} → {_num(self.registro.pontos)} pontos.")
         return redirect("rodadas:detalhe", self.evento.pk, self.modalidade.pk, self.registro.pk)
 

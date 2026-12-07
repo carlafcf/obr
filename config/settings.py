@@ -1,5 +1,6 @@
 """Configurações do projeto OBR – Modalidade Prática."""
 import os
+import sys
 from pathlib import Path
 
 import dj_database_url
@@ -44,6 +45,7 @@ INSTALLED_APPS = [
     "pontuacao",
     "avaliacoes",
     "rodadas",
+    "seguranca",
 ]
 
 MIDDLEWARE = [
@@ -53,6 +55,8 @@ MIDDLEWARE = [
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
     "django.contrib.auth.middleware.AuthenticationMiddleware",
+    "seguranca.middleware.AparelhoMiddleware",
+    "seguranca.middleware.DoisFatoresMiddleware",
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
@@ -93,6 +97,7 @@ else:
 AUTH_USER_MODEL = "core.Usuario"
 
 AUTH_PASSWORD_VALIDATORS = [
+    {"NAME": "seguranca.validators.SenhaGestorValidator", "OPTIONS": {"min_length": 10}},
     {"NAME": "django.contrib.auth.password_validation.UserAttributeSimilarityValidator"},
     {"NAME": "django.contrib.auth.password_validation.MinimumLengthValidator"},
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
@@ -117,6 +122,10 @@ STORAGES = {
 }
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+
+# Liberação de aparelhos e verificação em duas etapas. Desligadas só nos testes automáticos
+# (os testes de segurança ligam de novo).
+OBR_SEGURANCA = os.environ.get("OBR_SEGURANCA", "0" if "test" in sys.argv[1:2] else "1") == "1"
 
 LOGIN_URL = "login"
 LOGIN_REDIRECT_URL = "core:inicio"

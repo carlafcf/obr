@@ -1,0 +1,10 @@
+{% extends "seguranca/_tela_centro.html" %}
+{% block titulo %}Códigos de recuperação · OBR Prática{% endblock %}
+{% block cartao %}
+<div class="icone-liberar sucesso"><i class="bi bi-check2-circle"></i></div>
+<h1 class="h4 text-center mb-1">Verificação ativada</h1>
+<p class="text-muted text-center small">Guarde estes <strong>códigos de recuperação</strong> em lugar seguro (foto, papel ou gerenciador de senhas). Cada um funciona uma vez, se você perder o celular. <strong>Eles não aparecem de novo.</strong></p>
+<div class="codigos-recuperacao font-mono">{% for c in codigos %}<span>{{ c }}</span>{% endfor %}</div>
+<button type="button" class="btn btn-light w-100 justify-content-center mb-2" onclick="navigator.clipboard.writeText([...document.querySelectorAll('.codigos-recuperacao span')].map(s => s.textContent).join('\n')); this.innerHTML = '<i class=&quot;bi bi-check-lg&quot;></i> Copiados'"><i class="bi bi-clipboard"></i> Copiar códigos</button>
+<a href="{{ continuar }}" class="btn btn-primary btn-grande w-100 justify-content-center">Já guardei, continuar</a>
+{% endblock %}
